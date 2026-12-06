@@ -24,8 +24,7 @@
       '<section class="hello">' +
       '<div><h1>Hey ' + HO.esc(first) + '!</h1>' +
       '<p>' + greeting(projects) + '</p>' +
-      '<div class="hello__actions"><a class="btn" href="projects.html#new">Start a project</a>' +
-      '<a class="btn btn--ghost" href="shop.html">Visit the shop</a></div></div>' +
+      '<div class="hello__actions"><a class="btn" href="projects.html#new">Start a project</a></div></div>' +
       '<img class="drawing" src="../assets/workout/orpheus-pushups.png" alt="" style="object-fit:cover;object-position:left;aspect-ratio:320/200">' +
       '</section>' +
 
@@ -48,12 +47,6 @@
       nextReward(me.balance, shop) +
       '<div class="section-title"><h2>Getting started</h2></div>' +
       '<div class="panel"><ul class="checklist" id="checklist"></ul></div>' +
-      '<div class="section-title"><h2>How plates work</h2></div>' +
-      '<div class="panel econ">' +
-      '<div class="econ__row"><span class="econ__big">' + HO.plateIcon + HO.economy.platesPerHour + '</span><span>plates for every hour you spend building, once your project is approved</span></div>' +
-      '<div class="econ__row"><span class="econ__big">' + HO.plateIcon + 'Shop</span><span>spend your plates on real fitness gear, mailed to you</span></div>' +
-      '<p class="muted" style="margin:.75rem 0 0;font-size:.88rem">So far you have earned ' + HO.plates(me.earned) + ' and spent ' + HO.plates(me.spent) + '.</p>' +
-      '</div>' +
       '</div>' +
       '</div>' +
       '</div>';
