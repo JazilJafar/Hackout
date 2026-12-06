@@ -15,10 +15,8 @@ window.HACKOUT_CONFIG = {
 
   currency: { one: 'plate', many: 'plates' },
 
-  // How plates are earned and what they're worth. Keep platesPerHour the same as
-  // PLATES_PER_HOUR in portal/server/.env.
+  // How plates are earned. Keep platesPerHour the same as PLATES_PER_HOUR in portal/server/.env.
   economy: {
-    platesPerHour: 10,   // every approved hour of work earns 10 plates
-    usdPerTenPlates: 5   // in the shop, 10 plates is worth about $5 of gear
+    platesPerHour: 10   // every approved hour of work earns 10 plates
   }
 };

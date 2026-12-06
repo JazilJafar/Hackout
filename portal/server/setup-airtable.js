@@ -74,8 +74,7 @@ const SCHEMA = [
   },
 ];
 
-// Starter shop. Prices use 10 plates = about $5, so 40 plates is about a $20 item.
-// Change, add or remove items in Airtable any time; the portal reads them live.
+// Starter shop. Change, add or remove items in Airtable any time; the portal reads them live.
 const img = (file) => `${SITE}/assets/orpheus/${file}`;
 const STARTER_ITEMS = [
   ['Grip trainer', 'Adjustable hand grip for stronger forearms.', 25, 'Strength', 'Furtsy_muscular_but_small_legged.png', 40],

@@ -30,8 +30,7 @@
       '<section class="shop-head"><div><h1 style="font-size:clamp(2.2rem,1.6rem + 2.4vw,3.2rem)">Shop</h1>' +
       '<p class="muted" style="margin:.5rem 0 0">Spend your plates on real fitness gear. We ship it to the address on your Hack Club account.</p>' +
       '<p class="muted" style="margin:.35rem 0 0">' + HO.esc(HO.economyLine) + '</p></div>' +
-      '<div><div class="muted" style="font-weight:700;font-size:.85rem">Your plates</div><div class="big" id="shopBalance">' + HO.plateIcon + HO.num(state.balance) + '</div>' +
-      '<div class="muted" style="font-size:.85rem;margin-top:.35rem" id="shopValue">Worth about ' + HO.usd(state.balance) + '</div></div>' +
+      '<div><div class="muted" style="font-weight:700;font-size:.85rem">Your plates</div><div class="big" id="shopBalance">' + HO.plateIcon + HO.num(state.balance) + '</div></div>' +
       '</section>' +
       '<div class="toolbar">' +
       '<div class="segmented" role="group" aria-label="Category">' +
@@ -96,7 +95,7 @@
         '<div class="card__body">' +
         '<div class="card__top"><h3>' + HO.esc(i.name) + '</h3><span class="tag">' + HO.esc(i.category) + '</span></div>' +
         '<p>' + HO.esc(i.description) + '</p>' +
-        '<div class="card__meta"><span class="price">' + HO.plateIcon + HO.num(i.price) + '</span><span>about ' + HO.usd(i.price) + '</span>' +
+        '<div class="card__meta"><span class="price">' + HO.plateIcon + HO.num(i.price) + '</span>' +
         (out ? '' : i.stock <= 5 ? '<span class="stock-low">Only ' + i.stock + ' left</span>' : '') + '</div>' +
         '<div class="card__actions">' + button + '</div>' +
         '</div></article>';
@@ -144,7 +143,6 @@
       .then(function (me) {
         state.balance = me.balance;
         document.getElementById('shopBalance').innerHTML = HO.plateIcon + HO.num(state.balance);
-        document.getElementById('shopValue').textContent = 'Worth about ' + HO.usd(state.balance);
         drawItems();
         drawOrders();
         HO.closeModal(document.getElementById('buyModal'));

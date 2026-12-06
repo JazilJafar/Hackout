@@ -119,8 +119,8 @@ attachment field in Airtable.
 - **Earning:** every approved hour of work earns **10 plates**. When a reviewer sets a project to
   `approved` in Airtable, the server uses `Hours x 10` unless they type a different number into
   `Plates Awarded` (for bonuses or adjustments).
-- **Spending:** in the shop, **10 plates is worth about $5**, so price items at
-  (dollar cost / 5) x 10 plates. A $20 jump rope = 40 plates. The starter items already follow this.
+- **Spending:** each shop item has a price in plates, set in the `Price` field in Airtable.
+  The starter items already have prices.
 - **Balance** = plates from approved projects minus plates spent on orders that aren't cancelled.
   The server always works it out itself before accepting an order, so it can't be faked from the browser.
 - The rates live in `js/config.js` (`economy`) for what the pages show, and `PLATES_PER_HOUR` in

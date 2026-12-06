@@ -29,7 +29,7 @@ const config = {
   frontendOrigins: env('FRONTEND_ORIGINS', 'http://localhost:5500').split(',').map((s) => s.trim()).filter(Boolean),
   sessionSecret: env('SESSION_SECRET'),
   cookieSameSite: env('COOKIE_SAMESITE', 'None'),
-  // Every approved hour earns this many plates (10 plates is worth about $5 in the shop).
+  // Every approved hour earns this many plates.
   platesPerHour: Number(env('PLATES_PER_HOUR', '10')),
   slack: {
     clientId: env('SLACK_CLIENT_ID'),
