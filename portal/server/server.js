@@ -31,6 +31,8 @@ const config = {
   cookieSameSite: env('COOKIE_SAMESITE', 'None'),
   // Every approved hour earns this many plates.
   platesPerHour: Number(env('PLATES_PER_HOUR', '10')),
+  // Slack user IDs of organizers who can use the organizer dashboard (comma separated).
+  adminIds: env('ADMIN_SLACK_IDS').split(',').map((s) => s.trim()).filter(Boolean),
   slack: {
     clientId: env('SLACK_CLIENT_ID'),
     clientSecret: env('SLACK_CLIENT_SECRET'),
@@ -170,7 +172,6 @@ function cleanProject(input) {
     repoUrl: str(input.repoUrl, 300),
     demoUrl: str(input.demoUrl, 300),
     hackatimeProject: str(input.hackatimeProject, 100),
-    type: input.type === 'hardware' ? 'hardware' : 'software',
   };
   if (!p.name) throw new HttpError(400, 'Your project needs a name.');
   for (const key of ['repoUrl', 'demoUrl']) {
@@ -239,7 +240,6 @@ const projectFromRecord = (r) => ({
   repoUrl: r.fields['Repo URL'] || '',
   demoUrl: r.fields['Demo URL'] || '',
   image: r.fields['Screenshot']?.[0]?.thumbnails?.large?.url || r.fields['Screenshot']?.[0]?.url || '',
-  type: r.fields['Type'] === 'hardware' ? 'hardware' : 'software',
   hackatimeProject: r.fields['Hackatime Project'] || '',
   hours: Number(r.fields['Hours'] || 0),
   status: r.fields['Status'] || 'draft',
@@ -250,6 +250,10 @@ const projectFromRecord = (r) => ({
     : r.fields['Status'] === 'approved' ? Math.round(Number(r.fields['Hours'] || 0) * config.platesPerHour) : 0,
   reviewNote: r.fields['Review Note'] || '',
   author: r.fields['Slack Handle'] || '',
+  slackId: r.fields['Slack ID'] || '',
+  submittedAt: r.fields['Submitted'] || '',
+  reviewedBy: r.fields['Reviewed By'] || '',
+  reviewedAt: r.fields['Reviewed At'] || '',
   createdAt: r.fields['Created'] || r.createdTime,
   updatedAt: r.fields['Updated'] || r.fields['Created'] || r.createdTime,
 });
@@ -260,7 +264,6 @@ const projectToFields = (p) => ({
   'Repo URL': p.repoUrl,
   'Demo URL': p.demoUrl,
   'Hackatime Project': p.hackatimeProject,
-  Type: p.type,
 });
 
 // ---------------------------------------------------------------- submission rules
@@ -274,13 +277,12 @@ const RULES = {
 };
 
 function missingRequirements(p) {
-  const hardware = p.type === 'hardware';
   const missing = [];
   if ((p.description || '').trim().length < RULES.minDescription) missing.push(`a description of at least ${RULES.minDescription} characters`);
   if (!isHttpUrl(p.repoUrl || '')) missing.push('a link to your public code');
-  if (!isHttpUrl(p.demoUrl || '')) missing.push(hardware ? 'a video showing it working' : 'a demo link people can try');
+  if (!isHttpUrl(p.demoUrl || '')) missing.push('a demo link people can try');
   if (!p.image) missing.push('a screenshot');
-  if (!hardware && !(p.hackatimeProject || '').trim()) missing.push('your Hackatime project name');
+  if (!(p.hackatimeProject || '').trim()) missing.push('your Hackatime project name');
   return missing;
 }
 
@@ -448,6 +450,25 @@ function safeReturnTo(value) {
   return `${config.frontendOrigins[0] || config.publicUrl}/`;
 }
 
+const isAdmin = (user) => !!user && config.adminIds.includes(user.slackId);
+
+function currentAdmin(req) {
+  const user = currentUser(req);
+  if (!isAdmin(user)) throw new HttpError(403, 'This is for HACKOUT organizers only.');
+  return user;
+}
+
+// Hackatime hours per project for one person, e.g. { 'squat-jumper': 22.5 }. Empty if unavailable.
+async function hackatimeProjectHours(slackId) {
+  if (!config.hackatime.apiKey) return {};
+  try {
+    const stats = await hackatimeStats(slackId);
+    return Object.fromEntries(stats.projects.map((p) => [String(p.name).toLowerCase(), (p.total_seconds || 0) / 3600]));
+  } catch {
+    return {};
+  }
+}
+
 function currentUser(req) {
   const session = unseal(parseCookies(req)[SESSION_COOKIE]);
   if (!session) throw new HttpError(401, 'Please sign in.');
@@ -483,7 +504,7 @@ const routes = [
     let checklist = {};
     try { checklist = JSON.parse(record?.fields['Checklist'] || '{}'); } catch {}
     return {
-      user: { id: user.slackId, name: user.name, avatar: user.avatar, hackatimeConnected: !!hackatime.connected },
+      user: { id: user.slackId, name: user.name, avatar: user.avatar, hackatimeConnected: !!hackatime.connected, isAdmin: isAdmin(user) },
       checklist,
       ...money,
     };
@@ -590,6 +611,103 @@ const routes = [
       const p = projectFromRecord(r);
       return { id: p.id, name: p.name, description: p.description, author: p.author, hours: p.hours, status: p.status, image: p.image, repoUrl: p.repoUrl, demoUrl: p.demoUrl };
     });
+  }],
+
+  // ---------- organizer dashboard ----------
+
+  ['GET', /^\/api\/admin\/overview$/, async (req) => {
+    currentAdmin(req);
+    const [projectRecords, orderRecords, itemRecords] = await Promise.all([
+      airtableAll(config.airtable.projects),
+      airtableAll(config.airtable.orders),
+      airtableAll(config.airtable.items, '{Active}=1'),
+    ]);
+    const projects = projectRecords.map(projectFromRecord);
+    const orders = orderRecords.map(orderFromRecord);
+    const count = (status) => projects.filter((p) => p.status === status).length;
+    const approved = projects.filter((p) => p.status === 'approved');
+    return {
+      projects: { total: projects.length, draft: count('draft'), in_review: count('in_review'), changes_requested: count('changes_requested'), approved: count('approved'), rejected: count('rejected') },
+      people: new Set(projects.map((p) => p.slackId)).size,
+      hoursApproved: approved.reduce((n, p) => n + p.hours, 0),
+      platesIssued: approved.reduce((n, p) => n + p.platesAwarded, 0),
+      platesSpent: orders.reduce((n, o) => (o.status === 'cancelled' ? n : n + o.price), 0),
+      orders: { pending: orders.filter((o) => o.status === 'pending').length, shipped: orders.filter((o) => o.status === 'shipped').length },
+      lowStock: itemRecords.map(itemFromRecord).filter((i) => i.stock <= 5).map((i) => ({ name: i.name, stock: i.stock })),
+    };
+  }],
+
+  ['GET', /^\/api\/admin\/projects$/, async (req, res, url) => {
+    currentAdmin(req);
+    const status = url.searchParams.get('status') || 'in_review';
+    const allowed = ['all', 'in_review', 'changes_requested', 'approved', 'rejected'];
+    if (!allowed.includes(status)) throw new HttpError(400, 'Unknown status filter.');
+    const formula = status === 'all' ? `{Status}!='draft'` : `{Status}='${status}'`;
+    const projects = (await airtableAll(config.airtable.projects, formula)).map(projectFromRecord);
+    if (status === 'in_review') {
+      // Oldest first, and show each project's current Hackatime hours to the reviewer.
+      projects.sort((a, b) => new Date(a.submittedAt || a.updatedAt) - new Date(b.submittedAt || b.updatedAt));
+      const people = [...new Set(projects.map((p) => p.slackId))].slice(0, 50);
+      const hours = Object.fromEntries(await Promise.all(people.map(async (id) => [id, await hackatimeProjectHours(id)])));
+      for (const p of projects) {
+        const tracked = hours[p.slackId]?.[p.hackatimeProject.toLowerCase()];
+        if (tracked !== undefined) p.hours = Math.round(tracked * 100) / 100;
+      }
+    } else {
+      projects.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    }
+    return projects;
+  }],
+
+  ['POST', /^\/api\/admin\/projects\/([^/]+)\/review$/, async (req, res, url, [, id]) => {
+    const admin = currentAdmin(req);
+    if (!/^rec[A-Za-z0-9]{14}$/.test(id)) throw new HttpError(404, 'Project not found.');
+    const record = await airtable('GET', config.airtable.projects, { id });
+    if ((record.fields['Status'] || 'draft') !== 'in_review') throw new HttpError(409, 'Only projects waiting for review can be reviewed.');
+    const { action, hours, plates, note } = await readJson(req);
+    const cleanNote = typeof note === 'string' ? note.trim().slice(0, 1000) : '';
+    const fields = { 'Review Note': cleanNote, 'Reviewed By': admin.name, 'Reviewed At': new Date().toISOString(), Updated: new Date().toISOString() };
+    if (action === 'approve') {
+      const h = Number(hours);
+      if (!(h > 0) || h > 500) throw new HttpError(400, 'Enter the approved hours (more than 0).');
+      const awarded = plates === '' || plates == null ? Math.round(h * config.platesPerHour) : Math.round(Number(plates));
+      if (!(awarded >= 0)) throw new HttpError(400, 'Plates must be 0 or more.');
+      Object.assign(fields, { Status: 'approved', Hours: h, 'Plates Awarded': awarded });
+    } else if (action === 'changes' || action === 'reject') {
+      if (!cleanNote) throw new HttpError(400, 'Write a short note so they know why.');
+      Object.assign(fields, { Status: action === 'changes' ? 'changes_requested' : 'rejected', 'Plates Awarded': 0 });
+    } else {
+      throw new HttpError(400, 'Unknown review action.');
+    }
+    return projectFromRecord(await airtable('PATCH', config.airtable.projects, { id, fields }));
+  }],
+
+  ['GET', /^\/api\/admin\/orders$/, async (req) => {
+    currentAdmin(req);
+    const orders = (await airtableAll(config.airtable.orders)).map((r) => ({ ...orderFromRecord(r), author: r.fields['Slack Handle'] || '' }));
+    orders.sort((a, b) => ((a.status === 'pending') !== (b.status === 'pending') ? (a.status === 'pending' ? -1 : 1) : new Date(b.createdAt) - new Date(a.createdAt)));
+    return orders;
+  }],
+
+  ['PATCH', /^\/api\/admin\/orders\/([^/]+)$/, async (req, res, url, [, id]) => {
+    currentAdmin(req);
+    if (!/^rec[A-Za-z0-9]{14}$/.test(id)) throw new HttpError(404, 'Order not found.');
+    const { status } = await readJson(req);
+    if (!['pending', 'shipped', 'cancelled'].includes(status)) throw new HttpError(400, 'Unknown order status.');
+    const record = await airtable('GET', config.airtable.orders, { id });
+    const before = record.fields['Status'] || 'pending';
+    const updated = await airtable('PATCH', config.airtable.orders, { id, fields: { Status: status } });
+    // Cancelling puts the item back in stock (the plates come back automatically, since
+    // cancelled orders don't count against the balance). Un-cancelling takes it out again.
+    const itemId = record.fields['Item ID'];
+    if (itemId && /^rec[A-Za-z0-9]{14}$/.test(itemId) && (before === 'cancelled') !== (status === 'cancelled')) {
+      const item = await airtable('GET', config.airtable.items, { id: itemId }).catch(() => null);
+      if (item) {
+        const stock = Number(item.fields['Stock'] || 0) + (status === 'cancelled' ? 1 : -1);
+        await airtable('PATCH', config.airtable.items, { id: itemId, fields: { Stock: Math.max(0, stock) } });
+      }
+    }
+    return { ...orderFromRecord(updated), author: updated.fields['Slack Handle'] || '' };
   }],
 
   ['GET', /^\/api\/shop$/, async () => {

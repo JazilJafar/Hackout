@@ -66,6 +66,7 @@
     in_review: 'In review',
     changes_requested: 'Needs changes',
     approved: 'Approved',
+    rejected: 'Not approved',
     pending: 'Processing',
     shipped: 'Shipped',
     cancelled: 'Cancelled'
@@ -139,6 +140,7 @@
   ];
 
   function renderHeader(active) {
+    HO.activePage = active;
     var header = document.getElementById('app-header');
     header.className = 'app-header';
     header.innerHTML =
@@ -229,6 +231,11 @@
       });
     }
     HO.setBalance(me.balance);
+    // Organizers get an extra Admin tab.
+    var tabs = document.querySelector('.tabs');
+    if (me.user.isAdmin && tabs && !tabs.querySelector('a[href="admin.html"]')) {
+      tabs.insertAdjacentHTML('beforeend', '<a href="admin.html"' + (HO.activePage === 'admin' ? ' aria-current="page"' : '') + '>Admin</a>');
+    }
   }
 
   // Wipes everything HACKOUT saved in this browser: demo projects and orders, theme choice,

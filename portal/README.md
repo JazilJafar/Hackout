@@ -8,13 +8,14 @@ portal/
   index.html        Dashboard
   projects.html     Projects (yours + Explore)
   shop.html         Shop + your orders
+  admin.html        Organizer dashboard (review queue, all projects, orders)
   css/portal.css    Styles (dark charcoal by default, light mode via the sun/moon button)
   js/config.js      Settings: API address, links, currency name
   js/api.js         Every data call goes through here
   js/rules.js       Submission rules (required fields, screenshot limits, confirmations)
   js/mock.js        Demo API with sample data (used while there are no keys)
   js/app.js         Shared header, sign-in, toasts, modals, helpers
-  js/dashboard.js, js/projects.js, js/shop.js   One file per page
+  js/dashboard.js, js/projects.js, js/shop.js, js/admin.js   One file per page
   server/           API server that holds the secret keys
 ```
 
@@ -28,6 +29,7 @@ The portal is published from the `main` branch with the rest of the site:
 | https://theabdullahsaleem.github.io/Hackout/dashboard/ | Dashboard |
 | https://theabdullahsaleem.github.io/Hackout/projects/ | Projects |
 | https://theabdullahsaleem.github.io/Hackout/shop/ | Shop |
+| https://theabdullahsaleem.github.io/Hackout/admin/ | Organizer dashboard |
 
 The short links are tiny redirect pages in `app/`, `dashboard/`, `projects/` and `shop/` at the repo root.
 Any unknown address shows `404.html` (it uses `<base href="/Hackout/">`, so update that if the repo is renamed).
@@ -86,10 +88,10 @@ Field names must match exactly (or change them in `server.js`).
 
 **Users**: `Slack ID` (text), `Name` (text), `Email` (email), `Avatar` (URL), `Checklist` (long text)
 
-**Projects**: `Name` (text), `Type` (single select: `software`, `hardware`), `Description` (long text),
+**Projects**: `Name` (text), `Description` (long text),
 `Repo URL` (URL), `Demo URL` (URL), `Screenshot` (attachment), `Hackatime Project` (text),
-`Hours` (number), `Status` (single select: `draft`, `in_review`, `changes_requested`, `approved`),
-`Plates Awarded` (number), `Review Note` (long text), `Agreed To Rules` (checkbox),
+`Hours` (number), `Status` (single select: `draft`, `in_review`, `changes_requested`, `approved`, `rejected`),
+`Plates Awarded` (number), `Review Note` (long text), `Reviewed By` (text), `Reviewed At` (date), `Agreed To Rules` (checkbox),
 `Slack ID` (text), `Slack Handle` (text), `Created` (date), `Updated` (date), `Submitted` (date)
 
 **Shop Items**: `Name` (text), `Description` (long text), `Price` (number), `Category` (single select),
@@ -98,6 +100,21 @@ Field names must match exactly (or change them in `server.js`).
 **Orders**: `Slack ID` (text), `Slack Handle` (text), `Item ID` (text), `Item Name` (text),
 `Price` (number), `Status` (single select: `pending`, `shipped`, `cancelled`), `Created` (date)
 
+## Organizer dashboard
+
+`admin.html` (or `/Hackout/admin/`) is for organizers. Add your Slack member IDs to `ADMIN_SLACK_IDS` in
+`server/.env`; the Admin tab only appears for them, and the server checks every organizer request.
+
+- **Review queue:** submitted projects, oldest first, with screenshot, links, current Hackatime hours and a
+  checklist of the submission rules. Approve (hours and plates are filled in for you: hours x 10, editable
+  for bonuses), request changes, or reject. Changes and rejections need a note, which the builder sees.
+  Every review saves who did it and when.
+- **All projects:** every submitted project with its status, hours, plates and reviewer.
+- **Orders:** mark orders shipped or cancel them. Cancelling refunds the plates and puts the item back in stock.
+- **Overview:** what's waiting, approved hours, plates given out and spent, orders to ship, and low-stock items.
+
+In demo mode you are an organizer, so you can try all of it with the sample data.
+
 ## Submission rules
 
 People can save drafts any time, but can only submit a project for review when it has
@@ -105,9 +122,9 @@ People can save drafts any time, but can only submit a project for review when i
 
 - a description of at least 50 characters
 - a link to public code (GitHub, GitLab...) with a README
-- a demo link people can try (or, for hardware, a video of it working)
+- a demo link people can try
 - an uploaded screenshot (PNG, JPG, WEBP or GIF, up to 5 MB; big images are shrunk before upload)
-- a Hackatime project name, so hours count (software only)
+- a Hackatime project name, so hours count
 
 They also tick four boxes: it's their own work, it fits the theme, the README explains it, and it hasn't
 been submitted to another YSWS. The rules live in `js/rules.js` for the pages and are checked again in
@@ -144,6 +161,11 @@ attachment field in Airtable.
 | POST | /api/projects/:id/submit | Send it for review (rules + confirmations checked) |
 | DELETE | /api/projects/:id | Delete a draft |
 | GET | /api/explore | Approved projects from everyone |
+| GET | /api/admin/overview | Organizer stats (organizers only) |
+| GET | /api/admin/projects?status= | Review queue or all projects (organizers only) |
+| POST | /api/admin/projects/:id/review | Approve, request changes or reject (organizers only) |
+| GET | /api/admin/orders | All orders (organizers only) |
+| PATCH | /api/admin/orders/:id | Mark shipped, cancel or reopen (organizers only) |
 | GET | /api/shop | Items for sale |
 | GET | /api/orders | Your orders |
 | POST | /api/orders | Buy an item |

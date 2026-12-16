@@ -49,10 +49,10 @@ const SCHEMA = [
   {
     name: NAMES.projects,
     fields: [
-      text('Name'), select('Type', ['software', 'hardware']), long('Description'), url('Repo URL'), url('Demo URL'),
+      text('Name'), long('Description'), url('Repo URL'), url('Demo URL'),
       files('Screenshot'), text('Hackatime Project'), number('Hours', 2),
-      select('Status', ['draft', 'in_review', 'changes_requested', 'approved']),
-      number('Plates Awarded'), long('Review Note'), checkbox('Agreed To Rules'),
+      select('Status', ['draft', 'in_review', 'changes_requested', 'approved', 'rejected']),
+      number('Plates Awarded'), long('Review Note'), text('Reviewed By'), date('Reviewed At'), checkbox('Agreed To Rules'),
       text('Slack ID'), text('Slack Handle'), date('Created'), date('Updated'), date('Submitted'),
     ],
   },

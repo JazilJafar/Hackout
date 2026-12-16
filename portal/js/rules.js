@@ -13,13 +13,12 @@
 
     // What a project needs before it can be submitted.
     check: function (p) {
-      var hardware = p.type === 'hardware';
       return [
         { key: 'description', label: 'A description of at least ' + HO.rules.minDescription + ' characters', ok: (p.description || '').trim().length >= HO.rules.minDescription },
         { key: 'repoUrl', label: 'A link to your public code (GitHub, GitLab...)', ok: LINK.test(p.repoUrl || '') },
-        { key: 'demoUrl', label: hardware ? 'A video showing it working' : 'A demo link people can try', ok: LINK.test(p.demoUrl || '') },
+        { key: 'demoUrl', label: 'A demo link people can try', ok: LINK.test(p.demoUrl || '') },
         { key: 'image', label: 'A screenshot of your project', ok: !!p.image },
-        { key: 'hackatimeProject', label: 'Hours tracked with Hackatime', ok: hardware || !!(p.hackatimeProject || '').trim() }
+        { key: 'hackatimeProject', label: 'Hours tracked with Hackatime', ok: !!(p.hackatimeProject || '').trim() }
       ];
     },
 

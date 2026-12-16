@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organizers | HACKOUT</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ff5a1f">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <script src="js/theme.js?v=1"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&display=swap">
+  <link rel="stylesheet" href="css/portal.css?v=8">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="app-header"></header>
+  <noscript><div class="wrap"><div class="error-box" style="margin-top:2rem">The HACKOUT portal needs JavaScript. Please turn it on and reload the page.</div></div></noscript>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="skeleton" style="height:180px"></div>
+    </div>
+  </main>
+
+  <div class="modal" id="reviewModal" hidden role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+    <form class="modal__box" id="reviewForm" novalidate>
+      <div class="modal__head">
+        <h2 id="reviewTitle">Review</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <p id="reviewIntro" style="margin-top:0"></p>
+      <div class="row-2" id="approveFields">
+        <div class="field">
+          <label for="rHours">Approved hours</label>
+          <input id="rHours" name="hours" type="number" min="0.25" max="500" step="0.25">
+          <small id="rHoursHint"></small>
+        </div>
+        <div class="field">
+          <label for="rPlates">Plates to award</label>
+          <input id="rPlates" name="plates" type="number" min="0" step="1">
+          <small>Hours x 10. Change it for a bonus or deduction.</small>
+        </div>
+      </div>
+      <div class="field">
+        <label for="rNote" id="rNoteLabel">Note to the builder</label>
+        <textarea id="rNote" name="note" maxlength="1000"></textarea>
+        <small id="rNoteHint">They'll see this on their project.</small>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--ghost" type="button" data-close>Cancel</button>
+        <button class="btn" type="submit" id="reviewConfirm">Confirm</button>
+      </div>
+    </form>
+  </div>
+
+  <footer class="app-footer">
+    <div class="wrap">
+      <span>HACKOUT organizer dashboard</span>
+      <a href="index.html">Back to my dashboard</a>
+    </div>
+  </footer>
+
+  <script src="js/config.js?v=8"></script>
+  <script src="js/rules.js?v=8"></script>
+  <script src="js/mock.js?v=8"></script>
+  <script src="js/api.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
+  <script src="js/admin.js?v=8"></script>
+</body>
+</html>

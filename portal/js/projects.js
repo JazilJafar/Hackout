@@ -105,7 +105,7 @@
     var repo = HO.safeUrl(p.repoUrl);
     var demo = HO.safeUrl(p.demoUrl);
     if (repo && p.repoUrl) out.push('<a class="btn btn--ghost btn--small" href="' + HO.esc(repo) + '" target="_blank" rel="noopener">Code</a>');
-    if (demo && p.demoUrl) out.push('<a class="btn btn--ghost btn--small" href="' + HO.esc(demo) + '" target="_blank" rel="noopener">' + (p.type === 'hardware' ? 'Video' : 'Try it') + '</a>');
+    if (demo && p.demoUrl) out.push('<a class="btn btn--ghost btn--small" href="' + HO.esc(demo) + '" target="_blank" rel="noopener">' + 'Try it' + '</a>');
     return out.join('');
   }
 
@@ -124,12 +124,12 @@
       '<div class="card__body">' +
       '<div class="card__top"><h3>' + HO.esc(p.name) + '</h3>' + HO.chip(p.status) + '</div>' +
       (p.description ? '<p>' + HO.esc(p.description) + '</p>' : '<p class="muted">No description yet.</p>') +
-      '<div class="card__meta"><span>' + (p.type === 'hardware' ? 'Hardware' : 'Software') + '</span><span>' + HO.hours(p.hours) + ' logged</span>' +
+      '<div class="card__meta"><span>' + HO.hours(p.hours) + ' logged</span>' +
       (p.platesAwarded
         ? '<span class="price">' + HO.plateIcon + HO.plates(p.platesAwarded) + ' earned</span>'
         : p.hours ? '<span>About ' + HO.plates(HO.platesFor(p.hours)) + ' if approved</span>' : '') +
       '<span>Updated ' + HO.ago(p.updatedAt) + '</span></div>' +
-      (p.status === 'changes_requested' && p.reviewNote ? '<div class="note"><strong>Reviewer note:</strong> ' + HO.esc(p.reviewNote) + '</div>' : '') +
+      ((p.status === 'changes_requested' || p.status === 'rejected') && p.reviewNote ? '<div class="note"><strong>Reviewer note:</strong> ' + HO.esc(p.reviewNote) + '</div>' : '') +
       (missing.length ? '<div class="todo"><strong>Still needed to submit:</strong> ' + missing.map(function (m) { return HO.esc(m.label.charAt(0).toLowerCase() + m.label.slice(1)); }).join(', ') + '</div>' : '') +
       (p.status === 'in_review' ? '<p class="muted" style="font-size:.88rem">A reviewer will look at this soon. You\'ll get a message on Slack.</p>' : '') +
       '<div class="card__actions">' + actions + '</div>' +
@@ -191,7 +191,6 @@
     f.addEventListener('submit', onSave);
     f.elements.description.addEventListener('input', updateCount);
     f.addEventListener('change', function (e) {
-      if (e.target.name === 'type') syncType();
       if (e.target.name === 'image' && e.target.files[0]) pickShot(e.target.files[0]);
     });
 
@@ -208,14 +207,6 @@
     });
   }
 
-  function syncType() {
-    var hardware = form().querySelector('input[name="type"]:checked').value === 'hardware';
-    document.getElementById('demoLabel').innerHTML = (hardware ? 'Video link' : 'Demo link') + ' <span class="req">*</span>';
-    document.getElementById('demoHint').textContent = hardware
-      ? 'A short video (YouTube, Drive...) showing it working.'
-      : 'A website, download or game page people can try.';
-    document.getElementById('hackatimeField').hidden = hardware;
-  }
 
   function updateCount() {
     var n = form().elements.description.value.trim().length;
@@ -294,10 +285,8 @@
       ['name', 'description', 'repoUrl', 'demoUrl', 'hackatimeProject'].forEach(function (k) {
         f.elements[k].value = project[k] || '';
       });
-      f.querySelector('input[name="type"][value="' + (project.type === 'hardware' ? 'hardware' : 'software') + '"]').checked = true;
     }
     showShot(project && project.image);
-    syncType();
     updateCount();
     HO.openModal(document.getElementById('projectModal'));
   }
@@ -324,7 +313,7 @@
       if (bad) bad.focus();
       return;
     }
-    var data = { type: f.querySelector('input[name="type"]:checked').value };
+    var data = {};
     ['name', 'description', 'repoUrl', 'demoUrl', 'hackatimeProject'].forEach(function (k) {
       data[k] = f.elements[k].value.trim();
     });

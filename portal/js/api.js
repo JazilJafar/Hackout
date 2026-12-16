@@ -52,6 +52,11 @@
     shop: function () { return request('/api/shop'); },
     orders: function () { return request('/api/orders'); },
     placeOrder: function (itemId) { return request('/api/orders', { method: 'POST', body: { itemId: itemId } }); },
+    adminOverview: function () { return request('/api/admin/overview'); },
+    adminProjects: function (status) { return request('/api/admin/projects?status=' + encodeURIComponent(status || 'in_review')); },
+    reviewProject: function (id, data) { return request('/api/admin/projects/' + encodeURIComponent(id) + '/review', { method: 'POST', body: data }); },
+    adminOrders: function () { return request('/api/admin/orders'); },
+    updateOrder: function (id, status) { return request('/api/admin/orders/' + encodeURIComponent(id), { method: 'PATCH', body: { status: status } }); },
     loginUrl: function () {
       return base + '/api/auth/login?return_to=' + encodeURIComponent(location.href);
     },
