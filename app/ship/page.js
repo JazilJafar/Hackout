@@ -42,7 +42,7 @@ export default async function Ship({ searchParams }) {
         {orders.length === 0 ? <p className="empty">No orders here.</p> : (
           <div className="list">
             {orders.map((o) => (
-              <article key={o.id} className="card ship ship--parcel">
+              <article key={o.id} className="card ship">
                 <div>
                   <h3>#{o.id} {o.item_name}</h3>
                   <p className="muted" style={{ margin: '0 0 10px' }}>{o.maker} &middot; {o.email} &middot; <Reps n={o.price} size={16} /> &middot; {ago(o.created_at)}</p>

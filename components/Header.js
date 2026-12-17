@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { wallet } from '@/lib/db';
-import Timer from './Timer';
+import { Reps } from './Reps';
 
-// Top bar for every signed-in page: the steel frame of the locker bank.
+// Top bar for every signed-in page.
 export default async function Header({ user, on }) {
   const w = await wallet(user.id);
   const links = [
@@ -22,7 +22,7 @@ export default async function Header({ user, on }) {
           ))}
         </nav>
         <div className="bar__right">
-          <Link className="bar__reps" href="/shop" title="Your reps. Spend them in the shop."><Timer value={w.balance} /></Link>
+          <Link className="bar__reps" href="/shop" title="Your reps. Spend them in the shop."><Reps n={w.balance} size={18} /></Link>
           <form action="/api/auth/logout" method="post">
             <button className="bar__out" type="submit">Log out</button>
           </form>

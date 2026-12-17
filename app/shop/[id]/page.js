@@ -33,7 +33,7 @@ export default async function Order({ params }) {
           </div>
         </div>
         <div className="split">
-          <div className="card item hangtag hangtag--solo">
+          <div className="card item item--solo">
             <ItemImage item={item} />
             <div className="item__body">
               <h3>{item.name}</h3>
@@ -45,9 +45,9 @@ export default async function Order({ params }) {
               </dl>
             </div>
           </div>
-          <div className="parcel parcel--form">
-           <div className="parcel__label">
-            <span className="parcel__from">HACKOUT gear &middot; ship to</span>
+          <div className="card">
+           <div>
+            <span className="eyebrow">Ship to</span>
             <h3>Where should we send it?</h3>
             <ActionForm action={placeOrder} className="f">
               <input type="hidden" name="item" value={item.id} />

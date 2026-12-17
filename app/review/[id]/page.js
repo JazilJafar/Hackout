@@ -71,9 +71,8 @@ export default async function ReviewOne({ params }) {
             )}
           </div>
 
-          <div className="clipboard">
-            <span className="clipboard__clip" aria-hidden="true" />
-            <div className="clipboard__paper">
+          <div className="card decide">
+            <div>
             <h3>Decision</h3>
             {own ? <p className="muted">This is your project. Another reviewer has to review it.</p>
               : p.status !== 'submitted' ? <p className="muted">Already reviewed. The builder can resubmit after changes.</p> : (

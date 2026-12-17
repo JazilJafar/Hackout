@@ -2,7 +2,6 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import { Reps } from '@/components/Reps';
 import ItemImage from '@/components/ItemImage';
-import Timer from '@/components/Timer';
 import { currentUser } from '@/lib/auth';
 import { db, wallet, REPS_PER_HOUR } from '@/lib/db';
 
@@ -30,13 +29,13 @@ export default async function Shop() {
             <h1>Shop</h1>
             <p>Real gear, mailed to you. Every approved hour = {REPS_PER_HOUR} reps.</p>
           </div>
-          {user && <Timer value={balance} size="big" />}
+          {user && <dl className="stats"><div><dt>You have</dt><dd><Reps n={balance} size={22} /></dd></div></dl>}
         </div>
 
         {items.length === 0 ? <p className="empty">The shop is being stocked. Check back soon.</p> : (
-          <div className="pegboard"><div className="shelf">
+          <div className="items">
             {items.map((i) => (
-              <article key={i.id} className="hangtag item">
+              <article key={i.id} className="item">
                 <ItemImage item={i} />
                 <div className="item__body">
                   <h3>{i.name}</h3>
@@ -51,7 +50,7 @@ export default async function Shop() {
                 </div>
               </article>
             ))}
-          </div></div>
+          </div>
         )}
       </main>
     </>

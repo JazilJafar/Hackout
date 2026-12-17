@@ -3,7 +3,6 @@ import Header from '@/components/Header';
 import { Reps } from '@/components/Reps';
 import { Status } from '@/components/Status';
 import Barbell from '@/components/Barbell';
-import Timer from '@/components/Timer';
 import { requireUser } from '@/lib/auth';
 import { db, wallet, REPS_PER_HOUR } from '@/lib/db';
 import { createProject, disconnectHackatime } from '@/app/actions';
@@ -37,7 +36,11 @@ export default async function Dashboard({ searchParams }) {
             <h1>Hey{first ? `, ${first}` : ''}.</h1>
             <p>Every approved hour of building = {REPS_PER_HOUR} reps.</p>
           </div>
-          <Timer value={w.balance} size="big" />
+          <dl className="stats">
+            <div><dt>Reps</dt><dd><Reps n={w.balance} size={22} /></dd></div>
+            <div><dt>Hours approved</dt><dd className="num">{w.hours}</dd></div>
+            <div><dt>Spent</dt><dd className="num">{w.spent}</dd></div>
+          </dl>
         </div>
 
         {user.banned && <div className="notice notice--bad">Your account is banned from HACKOUT. If you think that's a mistake, message the organizers in #hackout.</div>}
@@ -67,20 +70,22 @@ export default async function Dashboard({ searchParams }) {
         )}
 
         <h2 className="sec">Projects</h2>
-        <div className="minis">
+        <div className="plist">
+          {projects.length === 0 && <p className="empty">No projects yet. Start one, even if it&apos;s just an idea.</p>}
           {projects.map((p) => (
-            <Link key={p.id} className="mini" href={`/projects/${p.id}`}>
-              <span className="mini__label">{p.name || 'Untitled'}</span>
-              <span className="mini__bar"><Barbell status={p.status} /></span>
+            <Link key={p.id} className="prow" href={`/projects/${p.id}`}>
+              <span className="prow__id num">#{p.id}</span>
+              <span className="prow__name">{p.name || 'Untitled'}</span>
+              <Barbell status={p.status} />
               <Status s={p.status} />
-              <span className="mini__meta">
-                {p.status === 'approved' ? <>+<Reps n={p.reps} size={18} /></> : p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} h logged` : `edited ${ago(p.updated_at)}`}
+              <span className="prow__meta">
+                {p.status === 'approved' ? <>+<Reps n={p.reps} size={16} /></> : p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} h` : ago(p.updated_at)}
               </span>
             </Link>
           ))}
           {!user.banned && (
-            <form action={createProject}>
-              <button className="mini mini--new" type="submit"><span><b>+</b>New project</span></button>
+            <form action={createProject} className="plist__new">
+              <button className="btn btn--quiet" type="submit">+ New project</button>
             </form>
           )}
         </div>
@@ -95,11 +100,10 @@ export default async function Dashboard({ searchParams }) {
                 <div className="parcel__label">
                   <span className="parcel__from">HACKOUT gear &middot; order #{o.id}</span>
                   <h3>{o.item_name}</h3>
-                  <span className="barcode" aria-hidden="true" />
                   <span className="muted">Ordered {ago(o.created_at)} &middot; <Reps n={o.price} size={16} /></span>
                   {o.tracking && <p className="tracking">Tracking <b>{o.tracking}</b></p>}
                 </div>
-                <span className={`stamp stamp--${o.status}`}><Status s={o.status} /></span>
+                <span className="parcel__status"><Status s={o.status} /></span>
                 <ol className="timeline">
                   {events.filter((e) => e.order_id === o.id).map((e) => (
                     <li key={e.id}><b>{e.note}</b><time dateTime={new Date(e.created_at).toISOString()}>{ago(e.created_at)}</time></li>

@@ -84,7 +84,7 @@ export default async function Project({ params, searchParams }) {
         )}
 
         <div className="split">
-          <div className="card log">
+          <div className="card">
             <ActionForm action={saveProject} className="f">
               <input type="hidden" name="id" value={p.id} />
               <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 16 }}>

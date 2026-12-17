@@ -6,7 +6,7 @@ export const metadata = {
   icons: { icon: '/assets/favicon.svg' },
 };
 
-export const viewport = { themeColor: '#e3e1dc' };
+export const viewport = { themeColor: '#f3f2ee' };
 
 export default function RootLayout({ children }) {
   return (
@@ -14,7 +14,7 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@50..125,400..900&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&family=Saira:wdth,wght@50..125,400..900&display=swap" />
       </head>
       <body>{children}</body>
     </html>
