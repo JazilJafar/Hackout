@@ -44,7 +44,11 @@ const files = (name) => ({ name, type: 'multipleAttachments' });
 const SCHEMA = [
   {
     name: NAMES.users,
-    fields: [text('Slack ID'), text('Name'), email('Email'), url('Avatar'), long('Checklist')],
+    fields: [
+      text('Slack ID'), text('Name'), email('Email'), url('Avatar'), long('Checklist'),
+      checkbox('Banned'), long('Ban Reason'), text('Banned By'), date('Banned At'),
+      text('HCA ID'), text('Verification Status'), checkbox('YSWS Eligible'),
+    ],
   },
   {
     name: NAMES.projects,
@@ -52,7 +56,8 @@ const SCHEMA = [
       text('Name'), long('Description'), url('Repo URL'), url('Demo URL'),
       files('Screenshot'), text('Hackatime Project'), number('Hours', 2),
       select('Status', ['draft', 'in_review', 'changes_requested', 'approved', 'rejected']),
-      number('Plates Awarded'), long('Review Note'), text('Reviewed By'), date('Reviewed At'), checkbox('Agreed To Rules'),
+      number('Plates Awarded'), long('Review Note'), long('Technical Features'), long('Technical Justification'),
+      number('Tracked Hours', 2), text('Reviewed By'), checkbox('Reviewer Visible'), date('Reviewed At'), checkbox('Agreed To Rules'),
       text('Slack ID'), text('Slack Handle'), date('Created'), date('Updated'), date('Submitted'),
     ],
   },

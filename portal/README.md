@@ -61,6 +61,12 @@ Everything is built. Going live is only keys and settings:
 
 1. **Slack app** at https://api.slack.com/apps: turn on *Sign in with Slack* (OpenID Connect) and add the
    redirect URL `https://YOUR-API-DOMAIN/api/auth/callback`. Copy the client ID and secret.
+   **Hack Club Auth** (optional second button): create an app at https://auth.hackclub.com/developer/apps,
+   add the redirect URL `https://YOUR-API-DOMAIN/api/auth/hackclub/callback` and the scopes
+   `openid profile email name slack_id verification_status`. Copy the client ID and secret into
+   `HACKCLUB_AUTH_CLIENT_ID` / `HACKCLUB_AUTH_CLIENT_SECRET`. You can use either sign-in or both: the sign-in
+   page only shows the buttons that are set up. Both match people by Slack ID, so it's the same account and
+   the same staff role either way. Hack Club Auth accounts must be linked to Slack.
 2. **Hackatime** API key.
 3. **Airtable**: make an empty base and a personal access token with the scopes
    `schema.bases:read`, `schema.bases:write`, `data.records:read`, `data.records:write`.
@@ -86,12 +92,15 @@ that one function is the only place to adjust.
 
 Field names must match exactly (or change them in `server.js`).
 
-**Users**: `Slack ID` (text), `Name` (text), `Email` (email), `Avatar` (URL), `Checklist` (long text)
+**Users**: `Slack ID` (text), `Name` (text), `Email` (email), `Avatar` (URL), `Checklist` (long text),
+`Banned` (checkbox), `Ban Reason` (long text), `Banned By` (text), `Banned At` (date),
+`HCA ID` (text), `Verification Status` (text), `YSWS Eligible` (checkbox) (filled in by Hack Club Auth sign-in)
 
 **Projects**: `Name` (text), `Description` (long text),
 `Repo URL` (URL), `Demo URL` (URL), `Screenshot` (attachment), `Hackatime Project` (text),
 `Hours` (number), `Status` (single select: `draft`, `in_review`, `changes_requested`, `approved`, `rejected`),
-`Plates Awarded` (number), `Review Note` (long text), `Reviewed By` (text), `Reviewed At` (date), `Agreed To Rules` (checkbox),
+`Plates Awarded` (number), `Review Note` (long text), `Technical Features` (long text), `Technical Justification` (long text),
+`Tracked Hours` (number), `Reviewed By` (text), `Reviewer Visible` (checkbox), `Reviewed At` (date), `Agreed To Rules` (checkbox),
 `Slack ID` (text), `Slack Handle` (text), `Created` (date), `Updated` (date), `Submitted` (date)
 
 **Shop Items**: `Name` (text), `Description` (long text), `Price` (number), `Category` (single select),
@@ -102,18 +111,37 @@ Field names must match exactly (or change them in `server.js`).
 
 ## Organizer dashboard
 
-`admin.html` (or `/Hackout/admin/`) is for organizers. Add your Slack member IDs to `ADMIN_SLACK_IDS` in
-`server/.env`; the Admin tab only appears for them, and the server checks every organizer request.
+`admin.html` (or `/Hackout/admin/`) is for staff. There are three roles, set by Slack member ID in `server/.env`
+(comma separated). The server checks the role on every request, not just the page.
+
+| Role | .env list | Can do |
+| --- | --- | --- |
+| Fulfiller | `FULFILLER_SLACK_IDS` | Orders tab: mark shipped, cancel (refunds plates), low-stock alerts |
+| Reviewer | `REVIEWER_SLACK_IDS` | Review queue and All projects: approve, deflate hours, request changes, reject |
+| Admin | `ADMIN_SLACK_IDS` | Everything above, plus permanent bans, the Bans tab (lift a ban) and the full overview |
+
+Staff get an extra tab in the header named after their role (Fulfillment, Reviewing or Admin). If someone is on
+more than one list, the highest role wins. Reviewers can't ban: they reject the project and tell an admin.
 
 - **Review queue:** submitted projects, oldest first, with screenshot, links, current Hackatime hours and a
-  checklist of the submission rules. Approve (hours and plates are filled in for you: hours x 10, editable
-  for bonuses), request changes, or reject. Changes and rejections need a note, which the builder sees.
-  Every review saves who did it and when.
-- **All projects:** every submitted project with its status, hours, plates and reviewer.
+  checklist of the submission rules. Approve, request changes, or reject. Every review has three boxes:
+  - **Technical features** (internal): what the project actually does technically. Required to approve.
+  - **Technical justification** (internal): why you made this call and gave these hours. Required to approve or reject.
+  - **Feedback to submitter**: the only text the builder sees. Required to request changes or reject.
+- **Deflating hours:** approving shows the Hackatime hours with quick -10%, -25% and -50% buttons, or type
+  your own number. Plates follow (hours x 10, editable for bonuses). The original tracked hours are saved in
+  `Tracked Hours`, so deflations stay visible later. A deflation needs a written justification.
+- **Show my name:** each review asks if the builder may see who reviewed it. If not, they see "a HACKOUT
+  reviewer". Organizers always see the real name.
+- **Permanent ban:** when rejecting, you can ban the builder for fraud, faked hours or stolen work. It needs
+  an internal reason. Their other waiting projects are rejected, and the server blocks them from creating,
+  submitting or ordering. To undo a ban, untick `Banned` on their row in the Users table.
+- **All projects:** every submitted project with its status, hours (and tracked hours if deflated), plates,
+  reviewer and the internal review notes.
 - **Orders:** mark orders shipped or cancel them. Cancelling refunds the plates and puts the item back in stock.
 - **Overview:** what's waiting, approved hours, plates given out and spent, orders to ship, and low-stock items.
 
-In demo mode you are an organizer, so you can try all of it with the sample data.
+In demo mode you start as an admin. Use the "Demo: view as" menu on the page to try the reviewer and fulfiller views.
 
 ## Submission rules
 
@@ -150,6 +178,8 @@ attachment field in Airtable.
 | GET | /api/health | Which integrations are set up |
 | GET | /api/auth/login | Start Sign in with Slack |
 | GET | /api/auth/callback | Slack sends people back here |
+| GET | /api/auth/hackclub/login | Start Sign in with Hack Club (Hack Club Auth) |
+| GET | /api/auth/hackclub/callback | Hack Club Auth sends people back here |
 | POST | /api/auth/logout | Sign out |
 | GET | /api/me | You, your plates and checklist |
 | POST | /api/me/checklist | Tick a checklist item |
@@ -161,11 +191,13 @@ attachment field in Airtable.
 | POST | /api/projects/:id/submit | Send it for review (rules + confirmations checked) |
 | DELETE | /api/projects/:id | Delete a draft |
 | GET | /api/explore | Approved projects from everyone |
-| GET | /api/admin/overview | Organizer stats (organizers only) |
-| GET | /api/admin/projects?status= | Review queue or all projects (organizers only) |
-| POST | /api/admin/projects/:id/review | Approve, request changes or reject (organizers only) |
-| GET | /api/admin/orders | All orders (organizers only) |
-| PATCH | /api/admin/orders/:id | Mark shipped, cancel or reopen (organizers only) |
+| GET | /api/admin/overview | Staff stats (any staff role) |
+| GET | /api/admin/projects?status= | Review queue or all projects (reviewers, admins) |
+| POST | /api/admin/projects/:id/review | Approve, request changes or reject; ban is admins only (reviewers, admins) |
+| GET | /api/admin/orders | All orders (fulfillers, admins) |
+| PATCH | /api/admin/orders/:id | Mark shipped, cancel or reopen (fulfillers, admins) |
+| GET | /api/admin/bans | Banned builders (admins only) |
+| DELETE | /api/admin/bans/:id | Lift a ban (admins only) |
 | GET | /api/shop | Items for sale |
 | GET | /api/orders | Your orders |
 | POST | /api/orders | Buy an item |

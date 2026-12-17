@@ -129,7 +129,7 @@
         ? '<span class="price">' + HO.plateIcon + HO.plates(p.platesAwarded) + ' earned</span>'
         : p.hours ? '<span>About ' + HO.plates(HO.platesFor(p.hours)) + ' if approved</span>' : '') +
       '<span>Updated ' + HO.ago(p.updatedAt) + '</span></div>' +
-      ((p.status === 'changes_requested' || p.status === 'rejected') && p.reviewNote ? '<div class="note"><strong>Reviewer note:</strong> ' + HO.esc(p.reviewNote) + '</div>' : '') +
+      ((p.status === 'changes_requested' || p.status === 'rejected' || p.status === 'approved') && p.reviewNote ? '<div class="note"><strong>Feedback from ' + (p.reviewedBy ? HO.esc(p.reviewedBy) : 'a HACKOUT reviewer') + ':</strong> ' + HO.esc(p.reviewNote) + '</div>' : '') +
       (missing.length ? '<div class="todo"><strong>Still needed to submit:</strong> ' + missing.map(function (m) { return HO.esc(m.label.charAt(0).toLowerCase() + m.label.slice(1)); }).join(', ') + '</div>' : '') +
       (p.status === 'in_review' ? '<p class="muted" style="font-size:.88rem">A reviewer will look at this soon. You\'ll get a message on Slack.</p>' : '') +
       '<div class="card__actions">' + actions + '</div>' +

@@ -57,9 +57,14 @@
     reviewProject: function (id, data) { return request('/api/admin/projects/' + encodeURIComponent(id) + '/review', { method: 'POST', body: data }); },
     adminOrders: function () { return request('/api/admin/orders'); },
     updateOrder: function (id, status) { return request('/api/admin/orders/' + encodeURIComponent(id), { method: 'PATCH', body: { status: status } }); },
-    loginUrl: function () {
-      return base + '/api/auth/login?return_to=' + encodeURIComponent(location.href);
+    adminBans: function () { return request('/api/admin/bans'); },
+    unban: function (id) { return request('/api/admin/bans/' + encodeURIComponent(id), { method: 'DELETE' }); },
+    // provider: 'slack' (default) or 'hackclub' (Hack Club Auth).
+    loginUrl: function (provider) {
+      var path = provider === 'hackclub' ? '/api/auth/hackclub/login' : '/api/auth/login';
+      return base + path + '?return_to=' + encodeURIComponent(location.href);
     },
+    health: function () { return request('/api/health'); },
     logout: function () { return request('/api/auth/logout', { method: 'POST' }); }
   };
 

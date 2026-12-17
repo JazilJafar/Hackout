@@ -231,10 +231,15 @@
       });
     }
     HO.setBalance(me.balance);
-    // Organizers get an extra Admin tab.
+    var header = document.getElementById('app-header');
+    if (user.banned && header && !document.querySelector('.ban-banner')) {
+      header.insertAdjacentHTML('afterend', '<div class="ban-banner" role="alert"><div class="wrap">Your account has been banned from HACKOUT, so you can no longer submit projects or order from the shop. If you think this is a mistake, message the organizers in #hackout.</div></div>');
+    }
+    // Staff get an extra tab for their role.
     var tabs = document.querySelector('.tabs');
-    if (me.user.isAdmin && tabs && !tabs.querySelector('a[href="admin.html"]')) {
-      tabs.insertAdjacentHTML('beforeend', '<a href="admin.html"' + (HO.activePage === 'admin' ? ' aria-current="page"' : '') + '>Admin</a>');
+    var staffTab = { admin: 'Admin', reviewer: 'Reviewing', fulfiller: 'Fulfillment' }[me.user.role];
+    if (staffTab && tabs && !tabs.querySelector('a[href="admin.html"]')) {
+      tabs.insertAdjacentHTML('beforeend', '<a href="admin.html"' + (HO.activePage === 'admin' ? ' aria-current="page"' : '') + '>' + staffTab + '</a>');
     }
   }
 
@@ -269,9 +274,26 @@
       '<div class="wrap"><div class="empty" style="margin-top:2rem">' +
       '<img class="drawing" src="../assets/orpheus/MohammedMMC_Strong_Dino.png" alt="">' +
       '<h1 style="font-size:2rem;margin-bottom:.75rem">Sign in to HACKOUT</h1>' +
-      '<p>Use your Hack Club Slack account to see your projects, hours and plates.</p>' +
-      '<a class="btn" href="' + HO.esc(HO.api.loginUrl()) + '">Sign in with Slack</a>' +
-      '</div></div>';
+      '<p>Use your Hack Club account to see your projects, hours and plates. Both options open the same account.</p>' +
+      '<div class="signin" id="signinButtons">' +
+      '<a class="btn" href="' + HO.esc(HO.api.loginUrl('hackclub')) + '" data-provider="hackclubAuth">Sign in with Hack Club</a>' +
+      '<a class="btn btn--ghost" href="' + HO.esc(HO.api.loginUrl('slack')) + '" data-provider="slack">Sign in with Slack</a>' +
+      '</div></div></div>';
+    // Hide a button if that sign-in isn't set up on the server yet.
+    if (HO.api.health) {
+      HO.api.health().then(function (h) {
+        var on = (h && h.configured) || {};
+        var links = main.querySelectorAll('[data-provider]');
+        var any = false;
+        for (var i = 0; i < links.length; i++) any = any || !!on[links[i].getAttribute('data-provider')];
+        if (!any) return;
+        for (var j = 0; j < links.length; j++) {
+          if (!on[links[j].getAttribute('data-provider')]) links[j].remove();
+        }
+        var first = main.querySelector('[data-provider]');
+        if (first) first.className = 'btn';
+      }).catch(function () {});
+    }
   }
 
   HO.showError = function (container, err) {
