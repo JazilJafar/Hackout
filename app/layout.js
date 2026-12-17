@@ -1,0 +1,22 @@
+import './globals.css';
+
+export const metadata = {
+  title: 'HACKOUT | Hack Club',
+  description: 'Build a fun project about health, fitness or sports, and we\'ll mail you gear. A Hack Club YSWS for teens.',
+  icons: { icon: '/assets/favicon.svg' },
+};
+
+export const viewport = { themeColor: '#e3e1dc' };
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@50..125,400..900&display=swap" />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
