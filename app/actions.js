@@ -8,7 +8,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db, wallet, REPS_PER_HOUR } from '@/lib/db';
 import { requireUser, requireRole } from '@/lib/auth';
-import { hackatimeSeconds } from '@/lib/hackatime';
+import { hackatimeSeconds, htReady, unlink } from '@/lib/hackatime';
 import { text, link, toId, names } from '@/lib/util';
 
 const EDITABLE = ['draft', 'changes'];
@@ -42,7 +42,8 @@ export async function saveProject(prev, fd) {
   const demo = link(fd.get('demo_url'));
   if (repo === null) return { error: 'The code link must start with https://' };
   if (demo === null) return { error: 'The demo link must start with https://' };
-  const hackatime = names(text(fd.get('hackatime_projects'), 300)).slice(0, 5);
+  // Checkboxes (picked from Hackatime) or one comma-separated text box (fallback).
+  const hackatime = [...new Set(fd.getAll('hackatime_projects').flatMap((v) => names(text(v, 300))).map((n) => n.slice(0, 100)))].slice(0, 5);
 
   const sql = await db();
   const clash = await sql`select name from projects where user_id=${user.id} and id<>${p.id}
@@ -66,11 +67,12 @@ async function submit(user, id) {
   if (p.description.length < 30) missing.push('a description (30+ characters)');
   if (!p.repo_url) missing.push('a link to your code');
   if (!p.demo_url) missing.push('a demo link people can try');
-  if (!p.hackatime_projects) missing.push('your Hackatime project name');
+  if (!p.hackatime_projects) missing.push('your Hackatime project');
   if (missing.length) return { error: `Saved. Before you submit, add ${missing.join(', ')}.` };
   if (!user.ysws_eligible) return { error: 'Saved. To submit, verify your Hack Club account at auth.hackclub.com, then log out and back in.' };
+  if (htReady() && !user.hackatime) return { error: 'Saved. Connect Hackatime first, so we can count your hours.' };
 
-  const ht = await hackatimeSeconds(user.slack_id, names(p.hackatime_projects));
+  const ht = await hackatimeSeconds(user.id, user.slack_id, names(p.hackatime_projects));
   await sql`update projects set status='submitted', submitted_at=now(), updated_at=now(),
     hackatime_seconds=${ht.seconds ?? null} where id=${p.id} and user_id=${user.id} and status in ('draft','changes')`;
   revalidatePath('/dashboard');
@@ -163,9 +165,9 @@ export async function reviewProject(prev, fd) {
 export async function refreshHours(prev, fd) {
   await requireRole('reviewer');
   const sql = await db();
-  const [p] = await sql`select p.id, p.hackatime_projects, u.slack_id from projects p join users u on u.id=p.user_id where p.id=${toId(fd.get('id'))}`;
+  const [p] = await sql`select p.id, p.user_id, p.hackatime_projects, u.slack_id from projects p join users u on u.id=p.user_id where p.id=${toId(fd.get('id'))}`;
   if (!p) return { error: 'That project does not exist.' };
-  const ht = await hackatimeSeconds(p.slack_id, names(p.hackatime_projects));
+  const ht = await hackatimeSeconds(p.user_id, p.slack_id, names(p.hackatime_projects));
   if (ht.error) return { error: ht.error };
   await sql`update projects set hackatime_seconds=${ht.seconds} where id=${p.id}`;
   revalidatePath(`/review/${p.id}`);
@@ -238,4 +240,13 @@ export async function saveItem(prev, fd) {
   else await sql`insert into items ${sql(row)}`;
   revalidatePath('/shop');
   redirect('/admin/items?saved=1');
+}
+
+/* ---------------- hackatime ---------------- */
+
+export async function disconnectHackatime() {
+  const user = await requireUser();
+  await unlink(user.id);
+  revalidatePath('/dashboard');
+  return { ok: 'Hackatime disconnected.' };
 }

@@ -18,8 +18,9 @@ export default async function ReviewOne({ params }) {
   const user = await requireRole('reviewer');
   const { id } = await params;
   const sql = await db();
-  const [p] = await sql`select p.*, u.name as maker, u.email, u.slack_id, u.ysws_eligible, u.banned, r.name as reviewer
-    from projects p join users u on u.id=p.user_id left join users r on r.id=p.reviewed_by where p.id=${toId(id)}`;
+  const [p] = await sql`select p.*, u.name as maker, u.email, u.slack_id, u.ysws_eligible, u.banned, r.name as reviewer,
+    h.user_id is not null as ht_linked, h.trust_level
+    from projects p join users u on u.id=p.user_id left join users r on r.id=p.reviewed_by left join hackatime_links h on h.user_id=p.user_id where p.id=${toId(id)}`;
   if (!p || p.status === 'draft') notFound();
   const own = p.user_id === user.id;
   const h = hours(p.hackatime_seconds);
@@ -43,6 +44,7 @@ export default async function ReviewOne({ params }) {
               <dt>Code</dt><dd><Ext href={p.repo_url} /></dd>
               <dt>Demo</dt><dd><Ext href={p.demo_url} /></dd>
               <dt>Hackatime</dt><dd>{p.hackatime_projects || 'none'} &middot; <b>{h ?? '?'} hours</b></dd>
+              <dt>Account</dt><dd>{p.ht_linked ? <>Hackatime connected{p.trust_level && <> &middot; trust <b className={p.trust_level === 'red' ? 'out' : undefined}>{p.trust_level}</b></>}</> : <span className="muted">Hackatime not connected</span>}</dd>
               <dt>Builder</dt><dd>{p.email || 'no email'}{p.slack_id && <> &middot; Slack {p.slack_id}</>} &middot; {p.ysws_eligible ? 'verified' : <b className="out">not verified</b>}{p.banned && <> &middot; <b className="out">banned</b></>}</dd>
               <dt>Submitted</dt><dd>{p.submitted_at ? ago(p.submitted_at) : '-'}</dd>
               {p.reviewer && <><dt>Reviewed</dt><dd>by {p.reviewer}, {ago(p.reviewed_at)}</dd></>}

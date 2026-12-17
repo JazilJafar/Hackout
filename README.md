@@ -10,13 +10,16 @@ Next.js (App Router) + Postgres. Runs on the Vercel free plan with a free Neon d
 2. **Storage → Create → Neon Postgres** and connect it to the project. This sets `DATABASE_URL` for you. Tables and starter shop items are created on the first request.
 3. Create an app at [auth.hackclub.com](https://auth.hackclub.com) with this redirect URI:
    `https://YOUR-DOMAIN/api/auth/callback`
-4. Add the environment variables below, then redeploy.
+4. Create an OAuth app on [Hackatime](https://hackatime.hackclub.com) with the redirect URI
+   `https://YOUR-DOMAIN/api/hackatime/callback` and the scopes `profile read`.
+5. Add the environment variables below, then redeploy.
 
 | Variable | What it is |
 | --- | --- |
 | `DATABASE_URL` | Postgres connection string (Neon sets it) |
 | `APP_URL` | Your site, e.g. `https://hackout.vercel.app` |
 | `HCA_CLIENT_ID` / `HCA_CLIENT_SECRET` | From your Hack Club Auth app |
+| `HACKATIME_CLIENT_ID` / `HACKATIME_CLIENT_SECRET` | From your Hackatime OAuth app |
 | `ADMINS` | Slack IDs or emails, comma separated. Admins can do everything |
 | `REVIEWERS` | Can approve projects |
 | `SHIPPERS` | Can update orders |
@@ -27,7 +30,8 @@ Never set `DEV_LOGIN` on Vercel. It is ignored there anyway.
 ## How it works
 
 - **Log in** with Hack Club Auth. Only YSWS-verified accounts can submit.
-- **Projects** go draft → in review → approved, needs changes or not approved. Hours come from the builder's public Hackatime stats.
+- **Hackatime:** right after logging in, builders connect Hackatime. On a project they pick their Hackatime projects from a list, and hours are counted exactly from the start date. Each Hackatime project counts for one HACKOUT project, and each Hackatime account links to one HACKOUT account. Tokens are stored encrypted.
+- **Projects** go draft → in review → approved, needs changes or not approved. Hours come from the builder's connected Hackatime.
 - **Reps:** 10 per approved hour. Reviewers can adjust.
 - **Shop:** orders take reps and stock in one transaction. Shippers move orders through packing, shipped and delivered, and every update shows on the builder's page.
 - **Staff pages:** `/review`, `/ship`, `/admin/items`.
@@ -48,6 +52,7 @@ Without Hack Club Auth keys you can set `DEV_LOGIN=1` in `.env.local` and use `/
 - Every action checks login, ownership and role on the server. Reviewers can't review their own projects.
 - OAuth state is checked, logout is POST-only with an Origin check.
 - Strict security headers and a Content Security Policy are set in `next.config.mjs`.
+- Hackatime tokens are encrypted (AES-256-GCM) in the database.
 - No secrets in code: everything comes from environment variables.
 
 Orpheus art from [rawr.hackclub.com](https://rawr.hackclub.com) (MIT).

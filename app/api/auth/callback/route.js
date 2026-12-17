@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { HCA, STATE_COOKIE, appUrl } from '@/lib/hca';
 import { upsertUser, startSession } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { htReady } from '@/lib/hackatime';
 
 const fail = (msg) => new NextResponse(`Log in failed: ${msg}\n\nGo back and try again.`, { status: 400, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
@@ -40,7 +42,14 @@ export async function GET(req) {
 
   const user = await upsertUser(info);
   const c = await startSession(user.id);
-  const res = NextResponse.redirect(new URL('/dashboard', appUrl(req)));
+  // First stop after logging in: connect Hackatime, if it isn't yet.
+  let to = '/dashboard';
+  if (htReady() && !user.banned) {
+    const sql = await db();
+    const [l] = await sql`select 1 from hackatime_links where user_id=${user.id}`;
+    if (!l) to = '/api/hackatime/connect';
+  }
+  const res = NextResponse.redirect(new URL(to, appUrl(req)));
   res.cookies.set(c.name, c.value, c.options);
   res.cookies.set(STATE_COOKIE, '', { path: '/api/auth', maxAge: 0 });
   return res;

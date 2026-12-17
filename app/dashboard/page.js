@@ -6,7 +6,10 @@ import Barbell from '@/components/Barbell';
 import Timer from '@/components/Timer';
 import { requireUser } from '@/lib/auth';
 import { db, wallet, REPS_PER_HOUR } from '@/lib/db';
-import { createProject } from '@/app/actions';
+import { createProject, disconnectHackatime } from '@/app/actions';
+import { ActionForm, Submit } from '@/components/Form';
+import HtNotice from '@/components/HtNotice';
+import { htReady } from '@/lib/hackatime';
 import { hours, ago } from '@/lib/util';
 
 export const dynamic = 'force-dynamic';
@@ -45,6 +48,23 @@ export default async function Dashboard({ searchParams }) {
           </div>
         )}
         {sp?.ordered && <div className="notice" role="status">Order placed! Follow it below.</div>}
+        <HtNotice v={sp?.hackatime} />
+        {htReady() && !user.hackatime && !user.banned && (
+          <div className="checkin">
+            <div className="checkin__step">Step 1</div>
+            <div className="checkin__body">
+              <h3>Connect Hackatime</h3>
+              <p>It counts the time you spend coding. That's how your projects earn reps.</p>
+            </div>
+            <a className="btn" href="/api/hackatime/connect">Connect Hackatime</a>
+          </div>
+        )}
+        {htReady() && user.hackatime && (
+          <div className="htline">
+            <span className="htline__dot" aria-hidden="true" /> Hackatime connected
+            <ActionForm action={disconnectHackatime}><Submit className="linkbtn">Disconnect</Submit></ActionForm>
+          </div>
+        )}
 
         <h2 className="sec">Projects</h2>
         <div className="minis">

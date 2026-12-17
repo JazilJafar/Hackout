@@ -7,19 +7,37 @@ import { Status } from '@/components/Status';
 import Barbell from '@/components/Barbell';
 import { requireUser } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { toId, hours } from '@/lib/util';
+import { toId, hours, names } from '@/lib/util';
+import { hackatimeProjects, htReady, START_LABEL } from '@/lib/hackatime';
+import HtNotice from '@/components/HtNotice';
 import { saveProject, unsubmitProject, deleteProject } from '@/app/actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Project | HACKOUT' };
 
-export default async function Project({ params }) {
+export default async function Project({ params, searchParams }) {
   const user = await requireUser();
   const { id } = await params;
   const sql = await db();
   const [p] = await sql`select * from projects where id=${toId(id)} and user_id=${user.id}`;
   if (!p) notFound();
   const editable = ['draft', 'changes'].includes(p.status) && !user.banned;
+  const sp = await searchParams;
+
+  // Hackatime picker: the builder's projects, minus ones another HACKOUT project already uses.
+  const oauth = htReady();
+  const picked = names(p.hackatime_projects);
+  let ht = null;
+  if (oauth && user.hackatime) {
+    ht = await hackatimeProjects(user.id);
+    const others = await sql`select name, hackatime_projects from projects where user_id=${user.id} and id<>${p.id}`;
+    const usedBy = new Map(others.flatMap((o) => names(o.hackatime_projects).map((n) => [n, o.name || 'another project'])));
+    if (ht.projects) {
+      const seen = new Set(ht.projects.map((x) => x.name));
+      ht.list = [...picked.filter((n) => !seen.has(n)).map((n) => ({ name: n, seconds: null })), ...ht.projects]
+        .map((x) => ({ ...x, usedBy: usedBy.get(x.name) || null, on: picked.includes(x.name) }));
+    }
+  }
 
   return (
     <>
@@ -34,6 +52,7 @@ export default async function Project({ params }) {
           </div>
         </div>
 
+        <HtNotice v={sp?.hackatime} />
         {p.status === 'approved' && (
           <div className="card result result--approved">
             <h3>Approved</h3>
@@ -76,8 +95,44 @@ export default async function Project({ params }) {
                   <input name="repo_url" type="url" maxLength={500} defaultValue={p.repo_url} placeholder="https://github.com/you/project" /></label>
                 <label>Demo<small>A link people can try: a website, a download or a video.</small>
                   <input name="demo_url" type="url" maxLength={500} defaultValue={p.demo_url} placeholder="https://" /></label>
-                <label>Hackatime project<small>The name Hackatime shows for this project. Several? Separate them with commas.</small>
-                  <input name="hackatime_projects" maxLength={300} defaultValue={p.hackatime_projects} placeholder="rep-counter" /></label>
+                {!oauth && (
+                  <label>Hackatime project<small>The name Hackatime shows for this project. Several? Separate them with commas.</small>
+                    <input name="hackatime_projects" maxLength={300} defaultValue={p.hackatime_projects} placeholder="rep-counter" /></label>
+                )}
+                {oauth && (
+                  <div className="htpick">
+                    <span className="htpick__label">Hackatime project<small>Pick the time you spent on this. Up to 5.</small></span>
+                    {!ht?.list && p.hackatime_projects && <input type="hidden" name="hackatime_projects" value={p.hackatime_projects} />}
+                    {!user.hackatime && (
+                      <div className="htpick__empty">
+                        <span>Connect Hackatime to load your projects.</span>
+                        <a className="btn btn--sm" href={`/api/hackatime/connect?next=/projects/${p.id}`}>Connect Hackatime</a>
+                      </div>
+                    )}
+                    {user.hackatime && ht?.error && (
+                      <div className="htpick__empty">
+                        <span>{ht.error}</span>
+                        <a className="btn btn--sm btn--quiet" href={`/api/hackatime/connect?next=/projects/${p.id}`}>Reconnect</a>
+                      </div>
+                    )}
+                    {ht?.list && ht.list.length === 0 && (
+                      <div className="htpick__empty"><span>No time on Hackatime since {START_LABEL}. Install it in your editor, code a bit, then reload.</span></div>
+                    )}
+                    {ht?.list?.length > 0 && (
+                      <ul className="htpick__list">
+                        {ht.list.map((x) => (
+                          <li key={x.name}>
+                            <label className={`htrow${x.usedBy ? ' htrow--used' : ''}`}>
+                              <input type="checkbox" name="hackatime_projects" value={x.name} defaultChecked={x.on} disabled={Boolean(x.usedBy)} />
+                              <span className="htrow__name">{x.name}</span>
+                              <span className="htrow__time">{x.usedBy ? `in ${x.usedBy}` : x.seconds == null ? 'picked' : `${hours(x.seconds)} h`}</span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </fieldset>
               {editable && (
                 <div className="row">
@@ -91,10 +146,10 @@ export default async function Project({ params }) {
           <aside className="card">
             <h3>Before you submit</h3>
             <dl className="facts">
-              <dt>Hackatime</dt><dd>{p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} hours` : 'Checked when you submit'}</dd>
+              <dt>Hackatime</dt><dd>{oauth && !user.hackatime ? 'Not connected' : p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} hours` : 'Counted when you submit'}</dd>
               <dt>Account</dt><dd>{user.ysws_eligible ? 'Verified' : <a href="https://auth.hackclub.com" target="_blank" rel="noopener noreferrer">Verify it first</a>}</dd>
             </dl>
-            <p className="muted">Make your Hackatime stats public so reviewers can see your hours.</p>
+            <p className="muted">{oauth ? 'Only time since ' + START_LABEL + ' counts. Each Hackatime project can count for one HACKOUT project.' : 'Make your Hackatime stats public so reviewers can see your hours.'}</p>
             {p.status === 'draft' && (
               <ActionForm action={deleteProject}>
                 <input type="hidden" name="id" value={p.id} />
