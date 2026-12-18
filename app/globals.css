@@ -449,9 +449,6 @@ fieldset:disabled input, fieldset:disabled textarea { background: #ece8de; color
 @media (min-width: 1500px) { .page { width: min(1280px, 100% - 64px); } }
 @media (max-width: 1200px) {
   .dash__top { grid-template-columns: 1fr; }
-  .score { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 0 28px; align-items: start; }
-  .score .goal { grid-column: 2; grid-row: 1 / 4; }
-  .score .score__shop { grid-column: 1; }
 }
 @media (max-width: 900px) {
   .bar__nav { flex-wrap: wrap; overflow: visible; }
@@ -484,7 +481,6 @@ fieldset:disabled input, fieldset:disabled textarea { background: #ece8de; color
 .score__n { margin: 2px 0 12px; }
 .bar__nav { gap: 2px; padding: 10px; }
 .bar__nav a { padding: 8px 12px; }
-@media (max-width: 1200px) { .score { gap: 0 28px; } }
 @media (max-width: 900px) { .bar__mark { padding: 0; font-size: 1.4rem; box-shadow: none; } }
 @media (max-width: 640px) { .head h1, .banner, .shophead h1 { padding: 0; } .score { align-items: stretch; } .score .score__shop { align-self: flex-start; } }
 

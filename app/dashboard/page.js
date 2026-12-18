@@ -5,7 +5,6 @@ import { requireUser } from '@/lib/auth';
 import { db, wallet } from '@/lib/db';
 import { createProject } from '@/app/actions';
 import HtNotice from '@/components/HtNotice';
-import ItemImage from '@/components/ItemImage';
 import Icon from '@/components/Icon';
 import Coach from '@/components/Coach';
 import { ProjectCards } from '@/components/Cards';
@@ -57,14 +56,11 @@ export default async function Dashboard({ searchParams }) {
   const sp = await searchParams;
   const sql = await db();
   const projects = await sql`select * from projects where user_id=${user.id} order by updated_at desc`;
-  const items = await sql`select id, name, price, image_url from items where active and stock > 0 order by price, name`;
   const w = await wallet(user.id);
   const first = user.name.split(' ')[0];
   const needHackatime = htReady();
   const next = upNext(projects, user, needHackatime);
 
-  // The next piece of gear to aim for.
-  const goal = items.find((i) => i.price > w.balance);
   
 
   return (
@@ -105,17 +101,6 @@ export default async function Dashboard({ searchParams }) {
           <section className="box score" aria-labelledby="purse-title">
             <h2 id="purse-title" className="score__label">Your reps</h2>
             <p className="score__n"><Reps n={w.balance} size={40} /></p>
-            {goal ? (
-              <div className="goal">
-                <ItemImage item={goal} />
-                <div className="goal__txt">
-                  <span>Saving for</span>
-                  <b>{goal.name}</b>
-                  <span className="meter__bar"><i style={{ width: `${Math.round((w.balance / goal.price) * 100)}%` }} /></span>
-                  <span>{goal.price - w.balance} reps to go</span>
-                </div>
-              </div>
-            ) : <p className="score__can">{items.length ? 'You can get anything in the shop!' : 'The shop is being stocked.'}</p>}
             <Link className="btn btn--sm score__shop" href="/shop"><Icon name="shop" size={18} />Shop</Link>
           </section>
         </div>
