@@ -18,7 +18,7 @@ export default async function Items({ searchParams }) {
       <Header user={user} on="/admin/items" />
       <main className="page">
         <div className="head">
-          <div><p className="kicker">Stock room</p><h1>Shop items</h1><p>What's in the shop, its price in reps and how many are left.</p></div>
+          <div><h1>Shop items</h1></div>
           <Link className="btn" href="/admin/items/new">Add item</Link>
         </div>
         {sp?.saved && <div className="notice" role="status">Item saved.</div>}

@@ -27,7 +27,6 @@ export default async function FinalOne({ params }) {
         <Link className="back" href="/final">&larr; Final check</Link>
         <div className="head">
           <div>
-            <p className="kicker">Step 3 &middot; Final check &amp; payout</p>
             <h1>{p.name || 'Untitled'}</h1>
             <p>by {p.maker} &middot; <Status s={p.status} /></p>
           </div>

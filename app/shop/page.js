@@ -25,11 +25,10 @@ export default async function Shop() {
       <main className="page">
         <div className="head">
           <div>
-            <p className="kicker">Gear wall</p>
             <h1>Shop</h1>
-            <p>Real gear, mailed to you. Every approved hour = {REPS_PER_HOUR} reps.</p>
+            <p>1 approved hour = {REPS_PER_HOUR} reps.</p>
           </div>
-          {user && <dl className="stats"><div><dt>You have</dt><dd><Reps n={balance} size={22} /></dd></div></dl>}
+          {user && <p className="wallet"><Reps n={balance} size={30} /> <span>reps</span></p>}
         </div>
 
         {items.length === 0 ? <p className="empty">The shop is being stocked. Check back soon.</p> : (

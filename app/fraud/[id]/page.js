@@ -45,12 +45,12 @@ export default async function FraudOne({ params }) {
   const signals = [
     ['Hackatime trust', ht.trust || p.trust_level || 'unknown', ['red', 'yellow'].includes(ht.trust || p.trust_level) || !p.ht_linked],
     ['Banned on Hackatime', ht.banned ? 'yes' : 'no', ht.banned === true],
-    ['Logged on these projects', logged != null ? `${hours(logged)} h` : (ht.error || 'unknown'), logged == null],
-    ['Proposed by first review', `${claimed} h`, logged != null && claimed > hours(logged) + 0.1],
+    ['Hackatime hours', logged != null ? `${hours(logged)} h` : (ht.error || 'unknown'), logged == null],
+    ['Proposed hours', `${claimed} h`, logged != null && claimed > hours(logged) + 0.1],
     ['AI-written time', ht.total ? `${hours(ht.ai)} h (${pct(ht.ai, ht.total)}%)` : 'unknown', ht.total ? pct(ht.ai, ht.total) >= 50 : false],
     ['Lapse time', ht.total ? `${hours(ht.lapse)} h` : 'unknown', false],
-    ['Same repo as someone else', sameRepo.length ? sameRepo.map((o) => `#${o.id} ${o.name} (${o.maker})`).join(', ') : 'no', sameRepo.length > 0],
-    ['Same demo as someone else', sameDemo.length ? sameDemo.map((o) => `#${o.id} ${o.name} (${o.maker})`).join(', ') : 'no', sameDemo.length > 0],
+    ['Repo used by others', sameRepo.length ? sameRepo.map((o) => `#${o.id} ${o.name} (${o.maker})`).join(', ') : 'no', sameRepo.length > 0],
+    ['Demo used by others', sameDemo.length ? sameDemo.map((o) => `#${o.id} ${o.name} (${o.maker})`).join(', ') : 'no', sameDemo.length > 0],
     ['Account age', `${daysOld} days`, daysOld < 2],
     ['Other projects', others.length ? others.map((o) => `#${o.id} ${o.name || 'Untitled'} (${o.status})`).join(', ') : 'none', false],
   ];
@@ -62,7 +62,6 @@ export default async function FraudOne({ params }) {
         <Link className="back" href="/fraud">&larr; Fraud check</Link>
         <div className="head">
           <div>
-            <p className="kicker">Step 2 &middot; Fraud check</p>
             <h1>{p.name || 'Untitled'}</h1>
             <p>by {p.maker} &middot; <Status s={p.status} /></p>
           </div>
@@ -78,7 +77,7 @@ export default async function FraudOne({ params }) {
                   <div key={k} className={warn ? 'is-warn' : undefined}><dt>{k}</dt><dd>{warn && <span aria-label="warning">⚠ </span>}{v}</dd></div>
                 ))}
               </dl>
-              <p className="small muted" style={{ margin: '10px 0 0' }}>Checked live from Hackatime {ago(new Date())}. A warning isn&apos;t proof. Look at the repo history too.</p>
+              <p className="small muted" style={{ margin: '10px 0 0' }}>A warning isn&apos;t proof.</p>
             </div>
             <ProjectFacts p={p} />
           </div>

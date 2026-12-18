@@ -28,9 +28,7 @@ export default async function FraudQueue({ searchParams }) {
       <main className="page">
         <div className="head">
           <div>
-            <p className="kicker">Step 2 of 3</p>
             <h1>Fraud check</h1>
-            <p>Make sure the hours are real before anything is paid.</p>
           </div>
           <div className="row">
             <Link className={`btn btn--sm${show === 'queue' ? '' : ' btn--quiet'}`} href="/fraud">Waiting</Link>

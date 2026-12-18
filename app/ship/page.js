@@ -29,9 +29,8 @@ export default async function Ship({ searchParams }) {
       <main className="page">
         <div className="head">
           <div>
-            <p className="kicker">Loading dock</p>
             <h1>Shipping</h1>
-            <p>{counts.pending} to pack &middot; {counts.shipped} on the way. Every update shows up on the builder's page.</p>
+            <p>{counts.pending} to pack &middot; {counts.shipped} on the way</p>
           </div>
           <div className="row">
             {TABS.map(([k, label]) => <Link key={k} className={`btn btn--sm${k === tab ? '' : ' btn--quiet'}`} href={`/ship?s=${k}`}>{label}</Link>)}

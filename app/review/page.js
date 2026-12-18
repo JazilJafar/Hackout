@@ -25,9 +25,7 @@ export default async function Queue({ searchParams }) {
       <main className="page">
         <div className="head">
           <div>
-            <p className="kicker">Step 1 of 3</p>
             <h1>First review</h1>
-            <p>Try the project. Approved ones go to the fraud check next.</p>
           </div>
           <div className="row">
             <Link className={`btn btn--sm${show === 'queue' ? '' : ' btn--quiet'}`} href="/review">Waiting</Link>

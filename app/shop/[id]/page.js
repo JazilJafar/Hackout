@@ -28,7 +28,6 @@ export default async function Order({ params }) {
         <Link className="back" href="/shop">&larr; Gear wall</Link>
         <div className="head">
           <div>
-            <span className="kicker">Checkout</span>
             <h1>{item.name}</h1>
           </div>
         </div>
@@ -47,7 +46,6 @@ export default async function Order({ params }) {
           </div>
           <div className="card">
            <div>
-            <span className="eyebrow">Ship to</span>
             <h3>Where should we send it?</h3>
             <ActionForm action={placeOrder} className="f">
               <input type="hidden" name="item" value={item.id} />

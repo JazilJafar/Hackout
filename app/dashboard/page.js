@@ -2,11 +2,9 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import { Reps } from '@/components/Reps';
 import { Status } from '@/components/Status';
-import Barbell from '@/components/Barbell';
 import { requireUser } from '@/lib/auth';
-import { db, wallet, REPS_PER_HOUR } from '@/lib/db';
-import { createProject, disconnectHackatime } from '@/app/actions';
-import { ActionForm, Submit } from '@/components/Form';
+import { db, wallet } from '@/lib/db';
+import { createProject } from '@/app/actions';
 import HtNotice from '@/components/HtNotice';
 import { htReady } from '@/lib/hackatime';
 import { hours, ago } from '@/lib/util';
@@ -31,86 +29,70 @@ export default async function Dashboard({ searchParams }) {
       <Header user={user} on="/dashboard" />
       <main className="page">
         <div className="head">
-          <div>
-            <p className="kicker">Locker {String(user.id).padStart(3, '0')}</p>
-            <h1>Hey{first ? `, ${first}` : ''}.</h1>
-            <p>Every approved hour of building = {REPS_PER_HOUR} reps.</p>
-          </div>
-          <dl className="stats">
-            <div><dt>Reps</dt><dd><Reps n={w.balance} size={22} /></dd></div>
-            <div><dt>Hours approved</dt><dd className="num">{w.hours}</dd></div>
-            <div><dt>Spent</dt><dd className="num">{w.spent}</dd></div>
-          </dl>
+          <h1>Hey{first ? `, ${first}` : ''}.</h1>
+          <p className="wallet"><Reps n={w.balance} size={30} /> <span>reps</span></p>
         </div>
 
-        {user.banned && <div className="notice notice--bad">Your account is banned from HACKOUT. If you think that's a mistake, message the organizers in #hackout.</div>}
+        {user.banned && <div className="notice notice--bad">You&apos;re banned from HACKOUT. Ask in #hackout if that&apos;s wrong.</div>}
         {!user.ysws_eligible && !user.banned && (
           <div className="notice">
-            <span>Verify your Hack Club account before you submit. You can start building now.</span>
+            <span>Verify your Hack Club account to submit.</span>
             <a className="btn btn--sm btn--quiet" href="https://auth.hackclub.com" target="_blank" rel="noopener noreferrer">Verify</a>
           </div>
         )}
-        {sp?.ordered && <div className="notice" role="status">Order placed! Follow it below.</div>}
+        {sp?.ordered && <div className="notice notice--good" role="status">Order placed.</div>}
         <HtNotice v={sp?.hackatime} />
         {htReady() && !user.hackatime && !user.banned && (
-          <div className="checkin">
-            <div className="checkin__step">Step 1</div>
-            <div className="checkin__body">
-              <h3>Connect Hackatime</h3>
-              <p>It counts the time you spend coding. That's how your projects earn reps.</p>
-            </div>
-            <a className="btn" href="/api/hackatime/connect">Connect Hackatime</a>
-          </div>
-        )}
-        {htReady() && user.hackatime && (
-          <div className="htline">
-            <span className="htline__dot" aria-hidden="true" /> Hackatime connected
-            <ActionForm action={disconnectHackatime}><Submit className="linkbtn">Disconnect</Submit></ActionForm>
+          <div className="notice">
+            <span>Connect Hackatime so we can count your hours.</span>
+            <a className="btn btn--sm" href="/api/hackatime/connect">Connect</a>
           </div>
         )}
 
         <h2 className="sec">Projects</h2>
-        <div className="plist">
-          {projects.length === 0 && <p className="empty">No projects yet. Start one, even if it&apos;s just an idea.</p>}
+        <div className="doors">
           {projects.map((p) => (
-            <Link key={p.id} className="prow" href={`/projects/${p.id}`}>
-              <span className="prow__id num">#{p.id}</span>
-              <span className="prow__name">{p.name || 'Untitled'}</span>
-              <Barbell status={p.status} />
+            <Link key={p.id} className="dooring" href={`/projects/${p.id}`}>
+              <span className="dooring__name">{p.name || 'Untitled'}</span>
               <Status s={p.status} />
-              <span className="prow__meta">
-                {p.status === 'approved' ? <>+<Reps n={p.reps} size={16} /></> : p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} h` : ago(p.updated_at)}
+              <span className="dooring__meta">
+                {p.status === 'approved' ? <>+<Reps n={p.reps} size={14} /></> : p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} h` : null}
               </span>
+              <span className="dooring__handle" aria-hidden="true" />
             </Link>
           ))}
           {!user.banned && (
-            <form action={createProject} className="plist__new">
-              <button className="btn btn--quiet" type="submit">+ New project</button>
+            <form action={createProject} className="dooring dooring--new">
+              <button type="submit"><span>+</span>New project</button>
             </form>
           )}
+          {Array.from({ length: (6 - ((projects.length + (user.banned ? 0 : 1)) % 6)) % 6 }, (_, i) => (
+            <span key={`blank${i}`} className="dooring dooring--blank" aria-hidden="true"><span className="dooring__handle" /></span>
+          ))}
         </div>
 
         <h2 className="sec" id="orders">Orders</h2>
         {orders.length === 0 ? (
-          <p className="empty">Nothing yet. <Link href="/shop">Visit the shop</Link> when you have reps.</p>
+          <p className="empty">No orders yet. <Link href="/shop">Shop</Link></p>
         ) : (
-          <div className="orders">
-            {orders.map((o) => (
-              <article key={o.id} className="parcel">
-                <div className="parcel__label">
-                  <span className="parcel__from">HACKOUT gear &middot; order #{o.id}</span>
-                  <h3>{o.item_name}</h3>
-                  <span className="muted">Ordered {ago(o.created_at)} &middot; <Reps n={o.price} size={16} /></span>
-                  {o.tracking && <p className="tracking">Tracking <b>{o.tracking}</b></p>}
-                </div>
-                <span className="parcel__status"><Status s={o.status} /></span>
-                <ol className="timeline">
-                  {events.filter((e) => e.order_id === o.id).map((e) => (
-                    <li key={e.id}><b>{e.note}</b><time dateTime={new Date(e.created_at).toISOString()}>{ago(e.created_at)}</time></li>
-                  ))}
-                </ol>
-              </article>
-            ))}
+          <div className="panel">
+            {orders.map((o) => {
+              const ev = events.filter((e) => e.order_id === o.id);
+              return (
+                <article key={o.id} className="orow">
+                  <div className="orow__main">
+                    <h3>{o.item_name}</h3>
+                    <span className="muted">{ago(o.created_at)}{o.tracking && <> &middot; tracking {o.tracking}</>}</span>
+                  </div>
+                  <Status s={o.status} />
+                  {ev.length > 1 && (
+                    <ol className="timeline">
+                      {ev.map((e) => <li key={e.id}>{e.note} <time dateTime={new Date(e.created_at).toISOString()}>{ago(e.created_at)}</time></li>)}
+                    </ol>
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
       </main>

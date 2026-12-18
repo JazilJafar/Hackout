@@ -29,7 +29,6 @@ export default async function ReviewOne({ params }) {
         <Link className="back" href="/review">&larr; First review</Link>
         <div className="head">
           <div>
-            <p className="kicker">Step 1 &middot; First review</p>
             <h1>{p.name || 'Untitled'}</h1>
             <p>by {p.maker} &middot; <Status s={p.status} /></p>
           </div>

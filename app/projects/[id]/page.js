@@ -4,7 +4,6 @@ import Header from '@/components/Header';
 import { ActionForm, Submit } from '@/components/Form';
 import { Reps } from '@/components/Reps';
 import { Status } from '@/components/Status';
-import Barbell from '@/components/Barbell';
 import Pipeline from '@/components/Pipeline';
 import { requireUser } from '@/lib/auth';
 import { db } from '@/lib/db';
@@ -47,9 +46,8 @@ export default async function Project({ params, searchParams }) {
         <Link className="back" href="/dashboard">&larr; My locker</Link>
         <div className="head">
           <div>
-            <span className="kicker">Training log &middot; #{p.id}</span>
             <h1>{p.name || 'New project'}</h1>
-            <p className="loadout"><Barbell status={p.status} /><Status s={p.status} /></p>
+            <p><Status s={p.status} /></p>
           </div>
         </div>
 
@@ -63,7 +61,7 @@ export default async function Project({ params, searchParams }) {
         )}
         {p.status === 'changes' && (
           <div className="card result result--changes">
-            <h3>A reviewer asked for changes</h3>
+            <h3>Needs changes</h3>
             <p>{p.feedback}</p>
           </div>
         )}
@@ -76,10 +74,10 @@ export default async function Project({ params, searchParams }) {
         <Pipeline p={p} />
         {['fraud_check', 'final_check'].includes(p.status) && (
           <div className="card result">
-            <h3>{p.status === 'fraud_check' ? 'Passed the first review' : 'Almost there'}</h3>
+            <h3>{p.status === 'fraud_check' ? 'Passed review' : 'Almost there'}</h3>
             <p>{p.status === 'fraud_check'
-              ? 'A reviewer liked it. Now we check the hours are real. This keeps HACKOUT fair for everyone.'
-              : 'It passed the fraud check. One last look, then your reps are paid out.'}</p>
+              ? 'Next we check the hours.'
+              : 'Last look, then you get your reps.'}</p>
             {p.feedback && <p><b>Reviewer:</b> {p.feedback}</p>}
           </div>
         )}
@@ -155,12 +153,12 @@ export default async function Project({ params, searchParams }) {
           </div>
 
           <aside className="card">
-            <h3>Before you submit</h3>
+            <h3>Checklist</h3>
             <dl className="facts">
               <dt>Hackatime</dt><dd>{oauth && !user.hackatime ? 'Not connected' : p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} hours` : 'Counted when you submit'}</dd>
               <dt>Account</dt><dd>{user.ysws_eligible ? 'Verified' : <a href="https://auth.hackclub.com" target="_blank" rel="noopener noreferrer">Verify it first</a>}</dd>
             </dl>
-            <p className="muted">{oauth ? 'Only time since ' + START_LABEL + ' counts. Each Hackatime project can count for one HACKOUT project.' : 'Make your Hackatime stats public so reviewers can see your hours.'}</p>
+            <p className="muted">{oauth ? `Time since ${START_LABEL} counts.` : 'Make your Hackatime stats public.'}</p>
             {p.status === 'draft' && (
               <ActionForm action={deleteProject}>
                 <input type="hidden" name="id" value={p.id} />

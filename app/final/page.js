@@ -29,9 +29,8 @@ export default async function FinalQueue({ searchParams }) {
       <main className="page">
         <div className="head">
           <div>
-            <p className="kicker">Step 3 of 3</p>
-            <h1>Final check &amp; payout</h1>
-            <p>Last look, then the reps go to the builder. <span className="num">{paid}</span> reps paid out so far.</p>
+            <h1>Payouts</h1>
+            <p>{paid} reps paid out so far</p>
           </div>
           <div className="row">
             <Link className={`btn btn--sm${show === 'queue' ? '' : ' btn--quiet'}`} href="/final">Waiting</Link>
