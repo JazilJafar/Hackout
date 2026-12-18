@@ -3,7 +3,6 @@ import { Reps } from '@/components/Reps';
 import Lockers from '@/components/Lockers';
 import { currentUser } from '@/lib/auth';
 import { db, REPS_PER_HOUR } from '@/lib/db';
-import { START_LABEL } from '@/lib/hackatime';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,101 +39,74 @@ export default async function Home() {
   const { user, items } = await load();
 
   return (
-    <>
-      <header className="nav">
-        <div className="wrap nav__in">
-          <Link className="nav__mark" href="/">HACKOUT</Link>
-          <nav className="nav__links">
-            <Link href="/shop">Shop</Link>
-            {user
-              ? <Link className="btn btn--sm" href="/dashboard">My locker</Link>
-              : <a className="btn btn--sm" href="/api/auth/login">Log in</a>}
-          </nav>
-        </div>
+    <main className="front">
+      <header className="front__top">
+        <h1 className="front__title">
+          <a className="front__flag" href="https://hackclub.com/" aria-label="Hack Club">
+            <img src="https://assets.hackclub.com/flag-standalone.svg" alt="" width="94" height="33" />
+          </a>
+          HACKOUT
+        </h1>
+        <p className="front__tag">Build a fun project about health, fitness or sports.</p>
       </header>
 
-      <main>
-        <section className="hero wrap">
-          <div>
-            <p className="eyebrow">Hack Club YSWS &middot; from {START_LABEL}</p>
-            <h1 className="hero__title">Build a fun project about health, fitness or sports.</h1>
-          </div>
-          <div className="hero__side">
-            <p className="hero__sub">Ship it, and we&apos;ll mail you real gym gear for it. Free, for teens.</p>
-            {user
-              ? <Link className="btn" href="/dashboard">Open my locker &rarr;</Link>
-              : <a className="btn" href="/api/auth/login">Log in with Hack Club &rarr;</a>}
-          </div>
-        </section>
+      <Lockers lockers={[
+        {
+          id: 'join', label: 'Join',
+          content: (
+            <>
+              <h2>Join</h2>
+              <p>Build something about health, fitness or sports. We mail you gym gear for it.</p>
+              {user ? (
+                <Link className="btn btn--sm" href="/dashboard">Open my locker &rarr;</Link>
+              ) : (
+                <a className="btn btn--sm" href="/api/auth/login">Log in with Hack Club</a>
+              )}
+              <p className="small muted">Free. 18 and under. Questions go in <a href={SLACK} target="_blank" rel="noopener noreferrer">#hackout</a>.</p>
+            </>
+          ),
+        },
+        {
+          id: 'how', label: 'How it works',
+          content: (
+            <>
+              <h2>How it works</h2>
+              <ol className="steps">
+                {PROGRAM.map(([name, what]) => <li key={name}><b>{name}.</b> {what}</li>)}
+              </ol>
+            </>
+          ),
+        },
+        {
+          id: 'gear', label: 'Gear',
+          content: (
+            <>
+              <h2>Gear</h2>
+              <p className="small muted">Every approved hour = {REPS_PER_HOUR} reps.</p>
+              {items.length > 0 ? (
+                <ul className="menu">
+                  {items.map((i) => <li key={i.name}><span>{i.name}</span><i aria-hidden="true" /><Reps n={i.price} size={16} /></li>)}
+                </ul>
+              ) : <p className="muted">Being stocked.</p>}
+              <Link className="more" href="/shop">Whole shop &rarr;</Link>
+            </>
+          ),
+        },
+        {
+          id: 'faq', label: 'FAQ',
+          content: (
+            <>
+              <h2>FAQ</h2>
+              <dl className="qa">
+                {FAQ.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}
+              </dl>
+            </>
+          ),
+        },
+      ]} />
 
-        <section className="wrap" id="program">
-          <Lockers lockers={[
-            {
-              id: 'join', label: 'Join',
-              content: (
-                <>
-                  <h2>Join</h2>
-                  {user ? (
-                    <>
-                      <p>You&apos;re in, {user.name.split(' ')[0] || 'friend'}.</p>
-                      <Link className="btn btn--sm" href="/dashboard">Open my locker &rarr;</Link>
-                    </>
-                  ) : (
-                    <>
-                      <p>Log in with your Hack Club account to start a project.</p>
-                      <a className="btn btn--sm" href="/api/auth/login">Log in with Hack Club</a>
-                    </>
-                  )}
-                  <p className="small muted">Free. 18 and under. Questions go in <a href={SLACK} target="_blank" rel="noopener noreferrer">#hackout</a>.</p>
-                </>
-              ),
-            },
-            {
-              id: 'how', label: 'How it works',
-              content: (
-                <>
-                  <h2>How it works</h2>
-                  <ol className="steps">
-                    {PROGRAM.map(([name, what]) => <li key={name}><b>{name}.</b> {what}</li>)}
-                  </ol>
-                </>
-              ),
-            },
-            {
-              id: 'gear', label: 'Gear',
-              content: (
-                <>
-                  <h2>Gear</h2>
-                  <p className="small muted">Every approved hour = {REPS_PER_HOUR} reps.</p>
-                  {items.length > 0 ? (
-                    <ul className="menu menu--tight">
-                      {items.map((i) => <li key={i.name}><span>{i.name}</span><i aria-hidden="true" /><Reps n={i.price} size={16} /></li>)}
-                    </ul>
-                  ) : <p className="muted">Being stocked.</p>}
-                  <Link className="more" href="/shop">Whole shop &rarr;</Link>
-                </>
-              ),
-            },
-            {
-              id: 'faq', label: 'FAQ',
-              content: (
-                <>
-                  <h2>FAQ</h2>
-                  <dl className="qa">
-                    {FAQ.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}
-                  </dl>
-                </>
-              ),
-            },
-          ]} />
-        </section>
-      </main>
-
-      <footer className="foot">
-        <div className="wrap foot__in">
-          <span>HACKOUT is a <a href="https://hackclub.com/">Hack Club</a> YSWS.</span>
-        </div>
-      </footer>
-    </>
+      <p className="front__foot">HACKOUT is a <a href="https://hackclub.com/">Hack Club</a> YSWS.</p>
+      <img className="front__orpheus" src="/assets/orpheus/MohammedMMC_Strong_Dino.png" alt="" width="140" height="140" />
+    </main>
   );
 }
