@@ -16,40 +16,54 @@ export default async function Shop() {
 
   return (
     <>
-      {user ? <Header user={user} on="/shop" /> : (
-        <header className="bar"><div className="bar__in">
-          <Link className="bar__mark" href="/">HACKOUT</Link>
-          <span style={{ marginLeft: 'auto' }}><a className="btn btn--sm" href="/api/auth/login">Log in</a></span>
-        </div></header>
-      )}
+      <Header user={user} on="/shop" />
       <main className="page">
-        <div className="head">
+        <div className="shophead">
           <div>
             <h1>Shop</h1>
-            <p>1 approved hour = {REPS_PER_HOUR} reps.</p>
+            <p>Spend your reps on gear. We mail it to you.</p>
           </div>
-          {user && <p className="wallet"><Reps n={balance} size={30} /> <span>reps</span></p>}
+          {user ? (
+            <div className="shophead__me">
+              <p className="wallet"><Reps n={balance} size={30} /> <span>reps</span></p>
+              <Link href="/dashboard">Earn more: {REPS_PER_HOUR} reps per approved hour</Link>
+            </div>
+          ) : (
+            <div className="shophead__me">
+              <a className="btn" href="/api/auth/login">Log in to start earning</a>
+            </div>
+          )}
         </div>
 
         {items.length === 0 ? <p className="empty">The shop is being stocked. Check back soon.</p> : (
-          <div className="items">
-            {items.map((i) => (
-              <article key={i.id} className="item">
-                <ItemImage item={i} />
-                <div className="item__body">
-                  <h3>{i.name}</h3>
-                  <p>{i.description}</p>
-                  <div className="item__foot">
-                    <Reps n={i.price} />
-                    {i.stock <= 0 ? <span className="out">Out of stock</span>
-                      : !user ? <a className="btn btn--sm btn--quiet" href="/api/auth/login">Log in</a>
-                      : balance >= i.price ? <Link className="btn btn--sm" href={`/shop/${i.id}`}>Get it</Link>
-                      : <span className="muted">{i.price - balance} to go</span>}
+          <ul className="items">
+            {items.map((i) => {
+              const gap = i.price - balance;
+              return (
+                <li key={i.id} className="item">
+                  <ItemImage item={i} />
+                  <div className="item__body">
+                    <div className="item__top">
+                      <h2>{i.name}</h2>
+                      <Reps n={i.price} size={18} />
+                    </div>
+                    <p>{i.description}</p>
+                    <div className="item__foot">
+                      {i.stock <= 0 ? <span className="out">Out of stock</span>
+                        : !user ? <span className="muted">{Math.ceil(i.price / REPS_PER_HOUR)} approved hours</span>
+                        : gap <= 0 ? <Link className="btn btn--sm" href={`/shop/${i.id}`}>Get it</Link>
+                        : (
+                          <div className="togo">
+                            <span className="togo__bar"><i style={{ width: `${Math.round((balance / i.price) * 100)}%` }} /></span>
+                            <span className="togo__n">{gap} reps to go</span>
+                          </div>
+                        )}
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
-          </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </main>
     </>

@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { wallet } from '@/lib/db';
 import { Reps } from './Reps';
 
-// Top bar for every signed-in page.
+// Top bar for every page except the front page. Works logged out too.
 export default async function Header({ user, on }) {
-  const w = await wallet(user.id);
-  const links = [
+  const w = user ? await wallet(user.id) : null;
+  const links = user ? [
     ['/dashboard', 'My locker'],
     ['/shop', 'Shop'],
     user.roles.reviewer && ['/review', 'Review'],
@@ -13,7 +13,7 @@ export default async function Header({ user, on }) {
     user.roles.final && ['/final', 'Payouts'],
     user.roles.shipper && ['/ship', 'Shipping'],
     user.roles.admin && ['/admin/items', 'Items'],
-  ].filter(Boolean);
+  ].filter(Boolean) : [['/shop', 'Shop']];
   return (
     <header className="bar">
       <div className="bar__in">
@@ -24,10 +24,16 @@ export default async function Header({ user, on }) {
           ))}
         </nav>
         <div className="bar__right">
-          <Link className="bar__reps" href="/shop" title="Your reps. Spend them in the shop."><Reps n={w.balance} size={18} /></Link>
-          <form action="/api/auth/logout" method="post">
-            <button className="bar__out" type="submit">Log out</button>
-          </form>
+          {user ? (
+            <>
+              <Link className="bar__reps" href="/shop" title="Your reps"><Reps n={w.balance} size={18} /></Link>
+              <form action="/api/auth/logout" method="post">
+                <button className="bar__out" type="submit">Log out</button>
+              </form>
+            </>
+          ) : (
+            <a className="btn btn--sm" href="/api/auth/login">Log in</a>
+          )}
         </div>
       </div>
     </header>

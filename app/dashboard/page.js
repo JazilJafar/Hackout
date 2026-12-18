@@ -6,7 +6,7 @@ import { db, wallet } from '@/lib/db';
 import { createProject } from '@/app/actions';
 import HtNotice from '@/components/HtNotice';
 import { htReady } from '@/lib/hackatime';
-import { hours, ago } from '@/lib/util';
+import { hours, ago, todo } from '@/lib/util';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'My locker | HACKOUT' };
@@ -19,19 +19,6 @@ const STAGE_TEXT = {
   draft: 'Draft', changes: 'Needs changes', submitted: 'In review', fraud_check: 'Fraud check',
   final_check: 'Payout check', approved: 'Paid', rejected: 'Not approved',
 };
-
-// What's still missing before this project can be submitted.
-function todo(p, user, needHackatime) {
-  return [
-    ['Name', Boolean(p.name)],
-    ['Description', p.description.length >= 30],
-    ['Code link', Boolean(p.repo_url)],
-    ['Demo link', Boolean(p.demo_url)],
-    ['Hackatime project', Boolean(p.hackatime_projects)],
-    ...(needHackatime ? [['Hackatime connected', Boolean(user.hackatime)]] : []),
-    ['Verified account', Boolean(user.ysws_eligible)],
-  ];
-}
 
 // The one thing to do next, with the evidence for it.
 function upNext(projects, user, needHackatime) {

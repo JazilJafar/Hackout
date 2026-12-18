@@ -7,7 +7,7 @@ import { Status } from '@/components/Status';
 import Pipeline from '@/components/Pipeline';
 import { requireUser } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { toId, hours, names } from '@/lib/util';
+import { toId, hours, names, todo } from '@/lib/util';
 import { hackatimeProjects, htReady, START_LABEL } from '@/lib/hackatime';
 import HtNotice from '@/components/HtNotice';
 import { saveProject, unsubmitProject, deleteProject } from '@/app/actions';
@@ -153,12 +153,20 @@ export default async function Project({ params, searchParams }) {
           </div>
 
           <aside className="card">
-            <h3>Checklist</h3>
+            <h3>{editable ? 'Ready to ship?' : 'Checklist'}</h3>
+            <ul className="ready">
+              {todo(p, user, oauth).map(([label, ok]) => (
+                <li key={label} className={ok ? 'is-done' : undefined}>
+                  <span className="tick" aria-hidden="true">{ok ? '✓' : ''}</span><span>{label}</span>
+                  <span className="sr">{ok ? ' done' : ' to do'}</span>
+                </li>
+              ))}
+            </ul>
             <dl className="facts">
-              <dt>Hackatime</dt><dd>{oauth && !user.hackatime ? 'Not connected' : p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} hours` : 'Counted when you submit'}</dd>
-              <dt>Account</dt><dd>{user.ysws_eligible ? 'Verified' : <a href="https://auth.hackclub.com" target="_blank" rel="noopener noreferrer">Verify it first</a>}</dd>
+              <dt>Hours</dt><dd>{oauth && !user.hackatime ? 'Connect Hackatime' : p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} on Hackatime` : 'Counted when you submit'}</dd>
+              {!user.ysws_eligible && <><dt>Account</dt><dd><a href="https://auth.hackclub.com" target="_blank" rel="noopener noreferrer">Verify it first</a></dd></>}
             </dl>
-            <p className="muted">{oauth ? `Time since ${START_LABEL} counts.` : 'Make your Hackatime stats public.'}</p>
+            <p className="muted small">{oauth ? `Time since ${START_LABEL} counts.` : 'Make your Hackatime stats public.'}</p>
             {p.status === 'draft' && (
               <ActionForm action={deleteProject}>
                 <input type="hidden" name="id" value={p.id} />

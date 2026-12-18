@@ -25,7 +25,7 @@ export default async function Order({ params }) {
     <>
       <Header user={user} on="/shop" />
       <main className="page">
-        <Link className="back" href="/shop">&larr; Gear wall</Link>
+        <Link className="back" href="/shop">&larr; Shop</Link>
         <div className="head">
           <div>
             <h1>{item.name}</h1>
