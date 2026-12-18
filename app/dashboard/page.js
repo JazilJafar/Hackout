@@ -7,20 +7,16 @@ import { createProject } from '@/app/actions';
 import HtNotice from '@/components/HtNotice';
 import ItemImage from '@/components/ItemImage';
 import Icon from '@/components/Icon';
+import { ProjectCards } from '@/components/Cards';
 import { htReady } from '@/lib/hackatime';
-import { hours, ago, todo } from '@/lib/util';
+import { todo } from '@/lib/util';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'My locker | HACKOUT' };
 
-const EDITABLE = ['draft', 'changes'];
 const STAGES = ['Build', 'Review', 'Fraud check', 'Payout'];
 // How far along the four stages a project is (number of stages reached).
 const REACHED = { draft: 1, changes: 1, submitted: 2, fraud_check: 3, final_check: 4, approved: 4 };
-const STAGE_TEXT = {
-  draft: 'Draft', changes: 'Needs changes', submitted: 'In review', fraud_check: 'Fraud check',
-  final_check: 'Payout check', approved: 'Paid', rejected: 'Not approved',
-};
 
 // The one thing to do next, with the evidence for it.
 function upNext(projects, user, needHackatime) {
@@ -56,31 +52,16 @@ function upNext(projects, user, needHackatime) {
 
 // Each thing left before a project can ship, as a step card.
 const STEP = {
-  'Name': ['pen', 'Give it a name.'],
-  'Description': ['pen', 'Say what it does. 30+ characters.'],
-  'Code link': ['code', 'Public GitHub repo with a README.'],
-  'Demo link': ['play', 'Something people can try.'],
-  'Hackatime project': ['clock', 'Pick the hours that count.'],
-  'Hackatime connected': ['clock', 'Link Hackatime so we can see your hours.'],
-  'Verified account': ['id', 'Verify your age on Hack Club.'],
+  'Name': 'pen', 'Description': 'pen', 'Code link': 'code', 'Demo link': 'play',
+  'Hackatime project': 'clock', 'Hackatime connected': 'clock', 'Verified account': 'id',
 };
-const TAG = {
-  draft: ['Draft', ''], changes: ['Needs changes', 'red'], submitted: ['In review', 'yellow'], fraud_check: ['Checking hours', 'yellow'],
-  final_check: ['Almost paid', 'blue'], approved: ['Paid', 'green'], rejected: ['Not approved', 'grey'],
-};
-const ORDER = { pending: ['Packing', 'yellow'], shipped: ['Shipped', 'blue'], delivered: ['Delivered', 'green'], cancelled: ['Cancelled', 'grey'] };
 
 export default async function Dashboard({ searchParams }) {
   const user = await requireUser();
   const sp = await searchParams;
   const sql = await db();
   const projects = await sql`select * from projects where user_id=${user.id} order by updated_at desc`;
-  const orders = await sql`select * from orders where user_id=${user.id} order by created_at desc limit 50`;
   const items = await sql`select id, name, price, image_url from items where active and stock > 0 order by price, name`;
-  const last = orders.length
-    ? await sql`select distinct on (order_id) order_id, note, created_at from order_events
-                where order_id in ${sql(orders.map((o) => o.id))} order by order_id, created_at desc`
-    : [];
   const w = await wallet(user.id);
   const first = user.name.split(' ')[0];
   const needHackatime = htReady();
@@ -100,7 +81,6 @@ export default async function Dashboard({ searchParams }) {
         <h1 className="banner">Hey{first ? `, ${first}` : ''}!</h1>
 
         {user.banned && <div className="notice notice--bad">You&apos;re banned from HACKOUT. Ask in #hackout if that&apos;s wrong.</div>}
-        {sp?.ordered && <div className="notice notice--good" role="status">Order placed. Track it below.</div>}
         <HtNotice v={sp?.hackatime} />
 
         <div className="dash__top">
@@ -118,7 +98,7 @@ export default async function Dashboard({ searchParams }) {
             {next.list && (
               <ul className="steps">
                 {next.list.map(([label, ok]) => {
-                  const [icon] = STEP[label] || ['check'];
+                  const icon = STEP[label] || 'check';
                   const ext = label === 'Verified account';
                   return (
                     <li key={label} className={`step ${ok ? 'step--done' : 'step--todo'}`}>
@@ -168,56 +148,15 @@ export default async function Dashboard({ searchParams }) {
           </section>
         </div>
 
-        <section className="sec" aria-labelledby="proj-title">
-          <h2 id="proj-title" className="sec__title">Projects <span className="count">{projects.length}</span></h2>
-          <ul className="pcards">
-            {projects.map((p) => {
-              const [t, c] = TAG[p.status] || [p.status, ''];
-              return (
-                <li key={p.id}>
-                  <Link className="pcard" href={`/projects/${p.id}`}>
-                    <span className={`sticker sticker--${c}`}>{t}</span>
-                    <b className="pcard__name">{p.name || 'Untitled'}</b>
-                    <span className="pcard__foot">
-                      <span className="chip"><Icon name="clock" size={15} />{p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} h` : '0 h'}</span>
-                      {p.status === 'approved' && <span className="chip chip--green">+<Reps n={p.reps} size={14} /></span>}
-                      <span className="pcard__go">{EDITABLE.includes(p.status) ? 'Edit' : 'View'}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-            {!user.banned && (
-              <li>
-                <form action={createProject} className="pcard-new">
-                  <button type="submit"><Icon name="plus" size={30} />New project</button>
-                </form>
-              </li>
-            )}
-          </ul>
-        </section>
-
-        <section className="sec" aria-labelledby="orders">
-          <h2 id="orders" className="sec__title">Orders</h2>
-          {orders.length === 0 ? (
-            <p className="empty">Gear you order shows up here, with tracking.</p>
-          ) : (
-            <ul className="ocards">
-              {orders.map((o) => {
-                const ev = last.find((e) => e.order_id === o.id);
-                const [t, c] = ORDER[o.status] || [o.status, ''];
-                return (
-                  <li key={o.id} className="ocard">
-                    <span className={`sticker sticker--${c}`}>{t}</span>
-                    <b>{o.item_name}</b>
-                    {(ev?.note || o.tracking) && <span className="ocard__note">{ev?.note}{o.tracking && <> &middot; {o.tracking}</>}</span>}
-                    <time dateTime={new Date(o.created_at).toISOString()}>{ago(o.created_at)}</time>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+        {projects.length > 0 && (
+          <section className="sec" aria-labelledby="proj-title">
+            <div className="sec__head">
+              <h2 id="proj-title" className="sec__title">Latest projects</h2>
+              <Link href="/projects">All {projects.length} &rarr;</Link>
+            </div>
+            <ProjectCards projects={projects.slice(0, 3)} />
+          </section>
+        )}
       </main>
     </>
   );

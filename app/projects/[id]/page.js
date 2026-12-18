@@ -41,9 +41,9 @@ export default async function Project({ params, searchParams }) {
 
   return (
     <>
-      <Header user={user} on="/dashboard" />
+      <Header user={user} on="/projects" />
       <main className="page">
-        <Link className="back" href="/dashboard">&larr; My locker</Link>
+        <Link className="back" href="/projects">&larr; Projects</Link>
         <div className="head">
           <div>
             <h1>{p.name || 'New project'}</h1>

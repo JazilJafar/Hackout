@@ -94,7 +94,7 @@ export async function deleteProject(prev, fd) {
   if (p.status !== 'draft') return { error: 'Only drafts can be deleted.' };
   const sql = await db();
   await sql`delete from projects where id=${p.id} and user_id=${user.id} and status='draft'`;
-  redirect('/dashboard');
+  redirect('/projects');
 }
 
 /* ---------------- shop ---------------- */
@@ -123,7 +123,7 @@ export async function placeOrder(prev, fd) {
   });
   if (error) return { error };
   revalidatePath('/dashboard');
-  redirect('/dashboard?ordered=1#orders');
+  redirect('/orders?ordered=1');
 }
 
 /* ---------------- review (reviewers) ---------------- */

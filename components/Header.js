@@ -8,13 +8,16 @@ export default async function Header({ user, on }) {
   const w = user ? await wallet(user.id) : null;
   const links = user ? [
     ['/dashboard', 'My locker', 'locker'],
+    ['/projects', 'Projects', 'code'],
     ['/shop', 'Shop', 'shop'],
+    ['/orders', 'Orders', 'box'],
+    ['/guide', 'Guide', 'book'],
     user.roles.reviewer && ['/review', 'Review', 'review'],
     user.roles.fraud && ['/fraud', 'Fraud', 'fraud'],
     user.roles.final && ['/final', 'Payouts', 'payout'],
     user.roles.shipper && ['/ship', 'Shipping', 'ship'],
     user.roles.admin && ['/admin/items', 'Items', 'items'],
-  ].filter(Boolean) : [['/shop', 'Shop', 'shop']];
+  ].filter(Boolean) : [['/shop', 'Shop', 'shop'], ['/guide', 'Guide', 'book']];
   return (
     <header className="bar">
       <Link className="bar__mark" href="/">HACKOUT</Link>
