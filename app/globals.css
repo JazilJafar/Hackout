@@ -3,28 +3,28 @@
    flat team colours, chunky varsity type. Things look like stickers and score cards. */
 
 :root {
-  --bg: #f3eee2;
-  --card: #fffdf7;
+  --bg: #e6e3dd;
+  --card: #fbfaf7;
   --ink: #111111;
   --soft: #4b473f;
   --faint: #7d776b;
   --line: #111111;
 
-  --red: #ff4b3e;
-  --orange: #ff9a3c;
-  --yellow: #ffd43b;
-  --green: #44c07a;
-  --blue: #4c8dff;
-  --pink: #ff8fb8;
-  --sky: #cfe3ff;
-  --mint: #c9f0d8;
-  --butter: #fff1b3;
-  --peach: #ffd9c7;
-  --lilac: #e6dcff;
+  --red: #d6312b;
+  --orange: #fbfaf7;
+  --yellow: #d5d8dc;
+  --green: #1b1b1b;
+  --blue: #1b1b1b;
+  --pink: #1b1b1b;
+  --sky: #fbfaf7;
+  --mint: #dfe3dc;
+  --butter: #eeebe4;
+  --peach: #d9dcdf;
+  --lilac: #d9dcdf;
   --good: #1a7f46;
   --bad: #c2271c;
 
-  --title: "Ultra", Georgia, serif;
+  --title: "Irish Grover", "Ultra", Georgia, serif;
   --sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
   --b: 3px solid var(--ink);
   --sh: 5px 5px 0 var(--ink);
@@ -46,10 +46,10 @@ main { flex: 1; }
 img { max-width: 100%; display: block; }
 a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 2px; }
 a:hover { text-decoration-color: var(--red); }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-::selection { background: var(--yellow); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+::selection { background: var(--red); color: #fff; }
 
-h1, h2, h3 { margin: 0; font-family: var(--title); font-weight: 400; letter-spacing: .005em; line-height: 1.08; }
+h1, h2, h3 { margin: 0; font-family: var(--title); font-weight: 400; letter-spacing: .01em; line-height: 1.05; }
 h1 { font-size: clamp(2rem, 4.4vw, 3rem); }
 h2 { font-size: 1.5rem; }
 h3 { font-size: 1.15rem; }
@@ -170,7 +170,7 @@ input, textarea, select {
   padding: 12px 14px; background: #fff; border: var(--b); border-radius: 10px;
 }
 textarea { min-height: 130px; resize: vertical; }
-input:focus, textarea:focus, select:focus { outline: none; box-shadow: 4px 4px 0 var(--blue); }
+input:focus, textarea:focus, select:focus { outline: none; box-shadow: 4px 4px 0 var(--red); }
 fieldset:disabled input, fieldset:disabled textarea { background: #ece8de; color: var(--soft); }
 .f .check { display: flex; align-items: center; gap: 10px; }
 .f .check input { width: 20px; height: 20px; accent-color: var(--red); }
@@ -364,6 +364,36 @@ fieldset:disabled input, fieldset:disabled textarea { background: #ece8de; color
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+
+/* ---------- gym colours: iron, steel, chalk, one red plate ---------- */
+.sticker--green, .status--approved, .status--delivered, .sticker--blue, .status--final_check, .status--shipped { color: #fff; }
+.bar__nav a[aria-current="page"] { background: var(--card); box-shadow: 3px 3px 0 var(--red); }
+.bar__nav a:hover { background: #ffffff1f; }
+.banner, .shophead h1 { background: var(--ink) !important; color: #fff; box-shadow: 5px 5px 0 var(--red); }
+.warm { background: var(--card); }
+.step--todo { background: var(--card); }
+.step--done { background: var(--yellow); opacity: .7; }
+.step--done .step__name { text-decoration: line-through 2px; }
+.stages li.is-done { background: var(--ink); color: #fff; }
+.stages li.is-now { background: var(--red); color: #fff; }
+.pipe__step--done { background: var(--yellow); }
+.pipe__step--done .pipe__no { background: var(--ink); color: #fff; }
+.pipe__step--now { background: var(--card); box-shadow: 4px 4px 0 var(--red); }
+.pipe__step--now .pipe__no { background: var(--red); color: #fff; }
+.togo__bar i, .meter__bar i { background: var(--red); }
+.is-done .tick { background: var(--ink); color: #fff; }
+.score { color: #fff; background: var(--ink); box-shadow: 5px 5px 0 var(--red); }
+.score .goal { color: var(--ink); }
+.score .score__shop { color: var(--ink); }
+.item__img, .goal .item__img, .item:nth-child(n) .item__img { background: #dcdfe2 !important; }
+.item__top .reps { background: var(--ink); color: #fff; }
+.wallet { background: var(--card); box-shadow: 4px 4px 0 var(--red); }
+.count { background: var(--red); color: #fff; }
+.t th { background: var(--ink); color: #fff; }
+.chip--green { background: var(--ink); color: #fff; }
+.btn--go { box-shadow: 4px 4px 0 var(--ink); }
+.pcard-new button:hover { background: var(--card); }
+.notice--good, .msg--good, .result--approved { background: #dfe3dc; }
 /* ================= front page: four lockers (unchanged design) ================= */
 .front { --soft: #3f3f3d; font-family: "Saira", ui-sans-serif, system-ui, sans-serif; }
 .front .btn { height: 32px; padding: 0 12px; border-radius: 8px; border-width: 1px; font: 600 .85rem/1 "Saira", sans-serif; background: #161616; border-color: #161616; }

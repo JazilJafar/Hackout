@@ -41,7 +41,7 @@ function upNext(projects, user, needHackatime) {
     return {
       p: waiting,
       title: `${waiting.name || 'Your project'} is ${{ submitted: 'in review', fraud_check: 'in the fraud check', final_check: 'almost paid' }[waiting.status]}`,
-      line: 'Nothing to do. Start the next one while you wait.',
+      line: 'Start the next one while you wait.',
       stage: REACHED[waiting.status],
       action: null,
     };
@@ -49,7 +49,7 @@ function upNext(projects, user, needHackatime) {
   return {
     p: null,
     title: projects.length ? 'Start your next project' : 'Start your first project',
-    line: 'Anything about health, fitness or sports. Code it with Hackatime on.',
+    line: 'Anything about health, fitness or sports.',
     action: null,
   };
 }
@@ -88,8 +88,7 @@ export default async function Dashboard({ searchParams }) {
 
   // The next piece of gear to aim for.
   const goal = items.find((i) => i.price > w.balance);
-  const canBuy = items.filter((i) => i.price <= w.balance);
-
+  
   const stepHref = (label) => label === 'Hackatime connected' ? '/api/hackatime/connect'
     : label === 'Verified account' ? 'https://auth.hackclub.com' : `/projects/${next.p.id}`;
   const done = next.list ? next.list.filter(([, ok]) => ok).length : 0;
@@ -119,13 +118,12 @@ export default async function Dashboard({ searchParams }) {
             {next.list && (
               <ul className="steps">
                 {next.list.map(([label, ok]) => {
-                  const [icon, hint] = STEP[label] || ['check', ''];
+                  const [icon] = STEP[label] || ['check'];
                   const ext = label === 'Verified account';
                   return (
                     <li key={label} className={`step ${ok ? 'step--done' : 'step--todo'}`}>
                       <span className="step__tag">{ok ? 'Done' : 'Todo'}<Icon name={ok ? 'check' : icon} size={16} /></span>
                       <b className="step__name">{label}</b>
-                      {!ok && <span className="step__hint">{hint}</span>}
                       {!ok && (ext
                         ? <a className="step__go" href={stepHref(label)} target="_blank" rel="noopener noreferrer">Do it <Icon name="arrow" size={16} /></a>
                         : <a className="step__go" href={stepHref(label)}>Do it <Icon name="arrow" size={16} /></a>)}
@@ -166,9 +164,7 @@ export default async function Dashboard({ searchParams }) {
                 </div>
               </div>
             ) : <p className="score__can">{items.length ? 'You can get anything in the shop!' : 'The shop is being stocked.'}</p>}
-            {canBuy.length > 0 && goal && <p className="score__can">You can already get {canBuy.length === 1 ? canBuy[0].name : `${canBuy.length} items`}.</p>}
             <Link className="btn btn--sm score__shop" href="/shop"><Icon name="shop" size={18} />Shop</Link>
-            <p className="score__sum">{w.earned} earned &middot; {w.spent} spent &middot; {w.hours} h approved</p>
           </section>
         </div>
 
@@ -182,7 +178,6 @@ export default async function Dashboard({ searchParams }) {
                   <Link className="pcard" href={`/projects/${p.id}`}>
                     <span className={`sticker sticker--${c}`}>{t}</span>
                     <b className="pcard__name">{p.name || 'Untitled'}</b>
-                    <span className="pcard__desc">{p.description || 'No description yet.'}</span>
                     <span className="pcard__foot">
                       <span className="chip"><Icon name="clock" size={15} />{p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} h` : '0 h'}</span>
                       {p.status === 'approved' && <span className="chip chip--green">+<Reps n={p.reps} size={14} /></span>}
