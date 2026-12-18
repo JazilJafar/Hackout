@@ -7,6 +7,7 @@ import { createProject } from '@/app/actions';
 import HtNotice from '@/components/HtNotice';
 import ItemImage from '@/components/ItemImage';
 import Icon from '@/components/Icon';
+import Coach from '@/components/Coach';
 import { ProjectCards } from '@/components/Cards';
 import { htReady } from '@/lib/hackatime';
 import { todo } from '@/lib/util';
@@ -28,7 +29,7 @@ function upNext(projects, user, needHackatime) {
       p: open,
       title: open.status === 'changes' ? `Fix ${open.name || 'your project'}` : left ? `Finish ${open.name || 'your project'}` : `Submit ${open.name}`,
       line: open.status === 'changes' ? open.feedback : left ? `${list.length - left} of ${list.length} done` : 'Everything is in. Send it to review.',
-      list,
+      missing: list.filter(([, ok]) => !ok).map(([label]) => label.toLowerCase()),
       action: open.status === 'changes' ? 'Make the changes' : left ? 'Keep going' : 'Submit it',
     };
   }
@@ -50,11 +51,6 @@ function upNext(projects, user, needHackatime) {
   };
 }
 
-// Each thing left before a project can ship, as a step card.
-const STEP = {
-  'Name': 'pen', 'Description': 'pen', 'Code link': 'code', 'Demo link': 'play',
-  'Hackatime project': 'clock', 'Hackatime connected': 'clock', 'Verified account': 'id',
-};
 
 export default async function Dashboard({ searchParams }) {
   const user = await requireUser();
@@ -70,9 +66,6 @@ export default async function Dashboard({ searchParams }) {
   // The next piece of gear to aim for.
   const goal = items.find((i) => i.price > w.balance);
   
-  const stepHref = (label) => label === 'Hackatime connected' ? '/api/hackatime/connect'
-    : label === 'Verified account' ? 'https://auth.hackclub.com' : `/projects/${next.p.id}`;
-  const done = next.list ? next.list.filter(([, ok]) => ok).length : 0;
 
   return (
     <>
@@ -87,31 +80,10 @@ export default async function Dashboard({ searchParams }) {
           <section className="box warm" aria-labelledby="next-title">
             <span className="sticker">Up next</span>
             <h2 id="next-title" className="warm__title">{next.title}</h2>
-            {next.list ? (
-              <div className="meter" aria-label={`${done} of ${next.list.length} done`}>
-                <span className="meter__n">{done} of {next.list.length}</span>
-                <span className="meter__bar"><i style={{ width: `${(done / next.list.length) * 100}%` }} /></span>
-              </div>
-            ) : next.line && <p className="warm__line">{next.line}</p>}
+            {next.missing?.length > 0 && <p className="warm__line">Still missing: {next.missing.join(', ')}.</p>}
             {next.p?.status === 'changes' && next.line && <p className="warm__fb"><b>Reviewer:</b> {next.line}</p>}
+            {!next.missing?.length && next.line && next.p?.status !== 'changes' && <p className="warm__line">{next.line}</p>}
 
-            {next.list && (
-              <ul className="steps">
-                {next.list.map(([label, ok]) => {
-                  const icon = STEP[label] || 'check';
-                  const ext = label === 'Verified account';
-                  return (
-                    <li key={label} className={`step ${ok ? 'step--done' : 'step--todo'}`}>
-                      <span className="step__tag">{ok ? 'Done' : 'Todo'}<Icon name={ok ? 'check' : icon} size={16} /></span>
-                      <b className="step__name">{label}</b>
-                      {!ok && (ext
-                        ? <a className="step__go" href={stepHref(label)} target="_blank" rel="noopener noreferrer">Do it <Icon name="arrow" size={16} /></a>
-                        : <a className="step__go" href={stepHref(label)}>Do it <Icon name="arrow" size={16} /></a>)}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
             {next.stage && (
               <ol className="stages">
                 {STAGES.map((s, i) => <li key={s} className={i < next.stage - 1 ? 'is-done' : i === next.stage - 1 ? 'is-now' : undefined}>{i < next.stage - 1 && <Icon name="check" size={16} />}{s}</li>)}
@@ -158,6 +130,7 @@ export default async function Dashboard({ searchParams }) {
           </section>
         )}
       </main>
+      <Coach />
     </>
   );
 }
