@@ -5,6 +5,8 @@ import { requireUser } from '@/lib/auth';
 import { db, wallet } from '@/lib/db';
 import { createProject } from '@/app/actions';
 import HtNotice from '@/components/HtNotice';
+import ItemImage from '@/components/ItemImage';
+import Icon from '@/components/Icon';
 import { htReady } from '@/lib/hackatime';
 import { hours, ago, todo } from '@/lib/util';
 
@@ -52,31 +54,21 @@ function upNext(projects, user, needHackatime) {
   };
 }
 
-// Your reps as a loaded barbell: classic bumper plates go on as you get closer to the next item.
-const PLATES = [['red', 25, 74], ['blue', 20, 64], ['yellow', 15, 54], ['green', 10, 44]];
-function Bar({ frac }) {
-  const n = Math.round(Math.min(1, Math.max(0, frac)) * 4);
-  const side = (dir) => PLATES.map(([c, kg, h], i) => {
-    const x = dir < 0 ? 118 - (i + 1) * 17 : 282 + i * 17;
-    const on = i < n;
-    return (
-      <g key={`${dir}${i}`} className={on ? `plate plate--${c}` : 'plate'}>
-        <rect x={x} y={55 - h / 2} width="15" height={h} rx="3" />
-        {on && h > 50 && <text x={x + 7.5} y={58} textAnchor="middle">{kg}</text>}
-      </g>
-    );
-  });
-  return (
-    <svg className="loadbar" viewBox="0 0 400 110" role="img" aria-label={`${n} of 4 plates loaded`}>
-      <rect className="loadbar__bar" x="10" y="51" width="380" height="8" rx="4" />
-      <rect className="loadbar__sleeve" x="30" y="47" width="90" height="16" rx="3" />
-      <rect className="loadbar__sleeve" x="280" y="47" width="90" height="16" rx="3" />
-      <rect className="loadbar__collar" x="118" y="38" width="8" height="34" rx="2" />
-      <rect className="loadbar__collar" x="274" y="38" width="8" height="34" rx="2" />
-      {side(-1)}{side(1)}
-    </svg>
-  );
-}
+// Each thing left before a project can ship, as a step card.
+const STEP = {
+  'Name': ['pen', 'Give it a name.'],
+  'Description': ['pen', 'Say what it does. 30+ characters.'],
+  'Code link': ['code', 'Public GitHub repo with a README.'],
+  'Demo link': ['play', 'Something people can try.'],
+  'Hackatime project': ['clock', 'Pick the hours that count.'],
+  'Hackatime connected': ['clock', 'Link Hackatime so we can see your hours.'],
+  'Verified account': ['id', 'Verify your age on Hack Club.'],
+};
+const TAG = {
+  draft: ['Draft', ''], changes: ['Needs changes', 'red'], submitted: ['In review', 'yellow'], fraud_check: ['Checking hours', 'yellow'],
+  final_check: ['Almost paid', 'blue'], approved: ['Paid', 'green'], rejected: ['Not approved', 'grey'],
+};
+const ORDER = { pending: ['Packing', 'yellow'], shipped: ['Shipped', 'blue'], delivered: ['Delivered', 'green'], cancelled: ['Cancelled', 'grey'] };
 
 export default async function Dashboard({ searchParams }) {
   const user = await requireUser();
@@ -84,7 +76,7 @@ export default async function Dashboard({ searchParams }) {
   const sql = await db();
   const projects = await sql`select * from projects where user_id=${user.id} order by updated_at desc`;
   const orders = await sql`select * from orders where user_id=${user.id} order by created_at desc limit 50`;
-  const items = await sql`select id, name, price from items where active and stock > 0 order by price, name`;
+  const items = await sql`select id, name, price, image_url from items where active and stock > 0 order by price, name`;
   const last = orders.length
     ? await sql`select distinct on (order_id) order_id, note, created_at from order_events
                 where order_id in ${sql(orders.map((o) => o.id))} order by order_id, created_at desc`
@@ -98,138 +90,140 @@ export default async function Dashboard({ searchParams }) {
   const goal = items.find((i) => i.price > w.balance);
   const canBuy = items.filter((i) => i.price <= w.balance);
 
+  const stepHref = (label) => label === 'Hackatime connected' ? '/api/hackatime/connect'
+    : label === 'Verified account' ? 'https://auth.hackclub.com' : `/projects/${next.p.id}`;
+  const done = next.list ? next.list.filter(([, ok]) => ok).length : 0;
+
   return (
     <>
       <Header user={user} on="/dashboard" />
-      <div className="gym">
       <main className="page dash">
-        <h1 className="dash__hi">Hey{first ? `, ${first}` : ''}.</h1>
+        <h1 className="banner">Hey{first ? `, ${first}` : ''}!</h1>
 
         {user.banned && <div className="notice notice--bad">You&apos;re banned from HACKOUT. Ask in #hackout if that&apos;s wrong.</div>}
         {sp?.ordered && <div className="notice notice--good" role="status">Order placed. Track it below.</div>}
         <HtNotice v={sp?.hackatime} />
 
         <div className="dash__top">
-          <section className="board" aria-labelledby="next-title">
-            <div className="board__face">
-              <p className="board__label">Up next</p>
-              <h2 id="next-title" className="board__title">{next.title}</h2>
-              {next.line && <p className="board__line">{next.line}</p>}
-
-              {next.list && (
-                <ul className="board__todo">
-                  {next.list.map(([label, ok]) => (
-                    <li key={label} className={ok ? 'is-done' : undefined}>
-                      <span className="box" aria-hidden="true">{ok ? '✓' : ''}</span>{label}
-                      <span className="sr">{ok ? ' done' : ' to do'}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {next.stage && (
-                <ol className="board__stages">
-                  {STAGES.map((s, i) => <li key={s} className={i < next.stage - 1 ? 'is-done' : i === next.stage - 1 ? 'is-now' : undefined}>{s}</li>)}
-                </ol>
-              )}
-
-              <div className="board__actions">
-                {needHackatime && !user.hackatime && !user.banned && (
-                  <a className="btn btn--go" href="/api/hackatime/connect">Connect Hackatime</a>
-                )}
-                {next.action ? (
-                  <Link className={`btn ${needHackatime && !user.hackatime ? 'btn--quiet' : 'btn--go'}`} href={`/projects/${next.p.id}`}>{next.action} &rarr;</Link>
-                ) : !user.banned && (
-                  <form action={createProject}><button className={`btn ${needHackatime && !user.hackatime ? 'btn--quiet' : 'btn--go'}`} type="submit">New project</button></form>
-                )}
-                {!user.ysws_eligible && (
-                  <a className="btn btn--quiet" href="https://auth.hackclub.com" target="_blank" rel="noopener noreferrer">Verify account</a>
-                )}
+          <section className="box warm" aria-labelledby="next-title">
+            <span className="sticker">Up next</span>
+            <h2 id="next-title" className="warm__title">{next.title}</h2>
+            {next.list ? (
+              <div className="meter" aria-label={`${done} of ${next.list.length} done`}>
+                <span className="meter__n">{done} of {next.list.length}</span>
+                <span className="meter__bar"><i style={{ width: `${(done / next.list.length) * 100}%` }} /></span>
               </div>
-            </div>
-            <div className="board__tray" aria-hidden="true"><i /><i /><i /></div>
-          </section>
+            ) : next.line && <p className="warm__line">{next.line}</p>}
+            {next.p?.status === 'changes' && next.line && <p className="warm__fb"><b>Reviewer:</b> {next.line}</p>}
 
-          <section className="rack" aria-labelledby="purse-title">
-            <h2 id="purse-title" className="rack__label">Your reps</h2>
-            <p className="rack__n"><Reps n={w.balance} size={34} /></p>
-            <Bar frac={goal ? w.balance / goal.price : 1} />
-            <p className="rack__goal">
-              {goal
-                ? <><b>{goal.name}</b> is {goal.price - w.balance} reps away.</>
-                : items.length ? 'You can get anything in the shop.' : 'The shop is being stocked.'}
-            </p>
-            {canBuy.length > 0 && <p className="rack__can">You can get {canBuy.length === 1 ? canBuy[0].name : `${canBuy.length} items`} now.</p>}
-            <Link className="rack__shop" href="/shop">Open the shop &rarr;</Link>
-            <p className="rack__sum">{w.earned} earned &middot; {w.spent} spent &middot; {w.hours} h approved</p>
-          </section>
-        </div>
-
-        <section className="clip" aria-labelledby="proj-title">
-          <div className="clip__sheet">
-            <div className="clip__head">
-              <h2 id="proj-title">Training log</h2>
-              {!user.banned && projects.length > 0 && (
-                <form action={createProject}><button className="btn btn--sm" type="submit">+ New project</button></form>
-              )}
-            </div>
-            {projects.length === 0 ? (
-              <p className="empty">Your projects get logged here.</p>
-            ) : (
-              <>
-                <div className="logrow logrow--head" aria-hidden="true">
-                  <span>Project</span><span>Hours</span><span>Stage</span><span>Reps</span><span />
-                </div>
-                <ul className="log">
-                  {projects.map((p) => (
-                    <li key={p.id}>
-                      <Link className="logrow" href={`/projects/${p.id}`}>
-                        <span className="logrow__name">{p.name || 'Untitled'}</span>
-                        <span className="logrow__hrs">{p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} h` : '–'}</span>
-                        {p.status === 'rejected'
-                          ? <span className="logrow__stage logrow__stage--off">Not approved</span>
-                          : (
-                            <span className="logrow__stage" aria-label={`${STAGE_TEXT[p.status]}, stage ${REACHED[p.status]} of 4`}>
-                              <span className="sets">
-                                {STAGES.map((s, i) => <i key={s} className={i < REACHED[p.status] ? (p.status === 'approved' || i < REACHED[p.status] - 1 ? 'done' : 'now') : undefined} />)}
-                              </span>
-                              <em>{STAGE_TEXT[p.status]}</em>
-                            </span>
-                          )}
-                        <span className="logrow__reps">{p.status === 'approved' ? <>+<Reps n={p.reps} size={14} /></> : ''}</span>
-                        <span className="logrow__go">{EDITABLE.includes(p.status) ? 'Edit' : 'View'}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        </section>
-
-        <section className="clip clip--orders" aria-labelledby="orders">
-          <div className="clip__sheet">
-            <div className="clip__head"><h2 id="orders">Gear orders</h2></div>
-            {orders.length === 0 ? (
-              <p className="empty">Gear you order shows up here, with tracking.</p>
-            ) : (
-              <ul className="log">
-                {orders.map((o) => {
-                  const ev = last.find((e) => e.order_id === o.id);
+            {next.list && (
+              <ul className="steps">
+                {next.list.map(([label, ok]) => {
+                  const [icon, hint] = STEP[label] || ['check', ''];
+                  const ext = label === 'Verified account';
                   return (
-                    <li key={o.id} className="ord">
-                      <span className="ord__name">{o.item_name}</span>
-                      <span className={`ord__state ord__state--${o.status}`}>{{ pending: 'Packing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' }[o.status]}</span>
-                      <span className="ord__note">{ev?.note}{o.tracking && <> &middot; {o.tracking}</>}</span>
-                      <time className="ord__when" dateTime={new Date(o.created_at).toISOString()}>{ago(o.created_at)}</time>
+                    <li key={label} className={`step ${ok ? 'step--done' : 'step--todo'}`}>
+                      <span className="step__tag">{ok ? 'Done' : 'Todo'}<Icon name={ok ? 'check' : icon} size={16} /></span>
+                      <b className="step__name">{label}</b>
+                      {!ok && <span className="step__hint">{hint}</span>}
+                      {!ok && (ext
+                        ? <a className="step__go" href={stepHref(label)} target="_blank" rel="noopener noreferrer">Do it <Icon name="arrow" size={16} /></a>
+                        : <a className="step__go" href={stepHref(label)}>Do it <Icon name="arrow" size={16} /></a>)}
                     </li>
                   );
                 })}
               </ul>
             )}
-          </div>
+            {next.stage && (
+              <ol className="stages">
+                {STAGES.map((s, i) => <li key={s} className={i < next.stage - 1 ? 'is-done' : i === next.stage - 1 ? 'is-now' : undefined}>{i < next.stage - 1 && <Icon name="check" size={16} />}{s}</li>)}
+              </ol>
+            )}
+
+            <div className="warm__actions">
+              {needHackatime && !user.hackatime && !user.banned && (
+                <a className="btn btn--go" href="/api/hackatime/connect">Connect Hackatime</a>
+              )}
+              {next.action ? (
+                <Link className={`btn ${needHackatime && !user.hackatime ? '' : 'btn--go'}`} href={`/projects/${next.p.id}`}>{next.action}</Link>
+              ) : !user.banned && (
+                <form action={createProject}><button className={`btn ${needHackatime && !user.hackatime ? '' : 'btn--go'}`} type="submit"><Icon name="plus" size={18} />New project</button></form>
+              )}
+            </div>
+          </section>
+
+          <section className="box score" aria-labelledby="purse-title">
+            <h2 id="purse-title" className="score__label">Your reps</h2>
+            <p className="score__n"><Reps n={w.balance} size={40} /></p>
+            {goal ? (
+              <div className="goal">
+                <ItemImage item={goal} />
+                <div className="goal__txt">
+                  <span>Saving for</span>
+                  <b>{goal.name}</b>
+                  <span className="meter__bar"><i style={{ width: `${Math.round((w.balance / goal.price) * 100)}%` }} /></span>
+                  <span>{goal.price - w.balance} reps to go</span>
+                </div>
+              </div>
+            ) : <p className="score__can">{items.length ? 'You can get anything in the shop!' : 'The shop is being stocked.'}</p>}
+            {canBuy.length > 0 && goal && <p className="score__can">You can already get {canBuy.length === 1 ? canBuy[0].name : `${canBuy.length} items`}.</p>}
+            <Link className="btn btn--sm score__shop" href="/shop"><Icon name="shop" size={18} />Shop</Link>
+            <p className="score__sum">{w.earned} earned &middot; {w.spent} spent &middot; {w.hours} h approved</p>
+          </section>
+        </div>
+
+        <section className="sec" aria-labelledby="proj-title">
+          <h2 id="proj-title" className="sec__title">Projects <span className="count">{projects.length}</span></h2>
+          <ul className="pcards">
+            {projects.map((p) => {
+              const [t, c] = TAG[p.status] || [p.status, ''];
+              return (
+                <li key={p.id}>
+                  <Link className="pcard" href={`/projects/${p.id}`}>
+                    <span className={`sticker sticker--${c}`}>{t}</span>
+                    <b className="pcard__name">{p.name || 'Untitled'}</b>
+                    <span className="pcard__desc">{p.description || 'No description yet.'}</span>
+                    <span className="pcard__foot">
+                      <span className="chip"><Icon name="clock" size={15} />{p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} h` : '0 h'}</span>
+                      {p.status === 'approved' && <span className="chip chip--green">+<Reps n={p.reps} size={14} /></span>}
+                      <span className="pcard__go">{EDITABLE.includes(p.status) ? 'Edit' : 'View'}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+            {!user.banned && (
+              <li>
+                <form action={createProject} className="pcard-new">
+                  <button type="submit"><Icon name="plus" size={30} />New project</button>
+                </form>
+              </li>
+            )}
+          </ul>
+        </section>
+
+        <section className="sec" aria-labelledby="orders">
+          <h2 id="orders" className="sec__title">Orders</h2>
+          {orders.length === 0 ? (
+            <p className="empty">Gear you order shows up here, with tracking.</p>
+          ) : (
+            <ul className="ocards">
+              {orders.map((o) => {
+                const ev = last.find((e) => e.order_id === o.id);
+                const [t, c] = ORDER[o.status] || [o.status, ''];
+                return (
+                  <li key={o.id} className="ocard">
+                    <span className={`sticker sticker--${c}`}>{t}</span>
+                    <b>{o.item_name}</b>
+                    {(ev?.note || o.tracking) && <span className="ocard__note">{ev?.note}{o.tracking && <> &middot; {o.tracking}</>}</span>}
+                    <time dateTime={new Date(o.created_at).toISOString()}>{ago(o.created_at)}</time>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       </main>
-      </div>
     </>
   );
 }
