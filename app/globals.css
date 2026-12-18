@@ -581,18 +581,18 @@ body:has(> .bar) fieldset:disabled :is(input, textarea) { background: #e2e0da; }
 .bank {
   width: min(1100px, 100%); height: 100%; max-height: 620px; margin: 0 auto; align-self: center;
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  perspective: 2000px;
+  perspective: 1300px;
 }
 .locker { position: relative; min-height: 0; }
 .locker + .locker { border-left: 1px solid #3a3a3a; }
-.locker.is-open { z-index: 2; }
+.locker.is-open, .locker.is-closing { z-index: 2; }
 .locker:first-child .inside, .locker:first-child .door__front, .locker:first-child .door__back { border-radius: 16px 0 0 16px; }
 .locker:last-child .inside, .locker:last-child .door__front, .locker:last-child .door__back { border-radius: 0 16px 16px 0; }
 
 .inside {
   position: absolute; inset: 0; overflow: hidden; background: #efefed;
   box-shadow: inset 0 12px 18px -14px #0007;
-  visibility: hidden; transition: visibility 0s .5s;
+  visibility: hidden; transition: visibility 0s .7s;
 }
 .locker.is-open .inside { visibility: visible; transition-delay: 0s; }
 .inside__scroll { height: 100%; overflow: auto; padding: 24px 20px; font-size: .93rem; }
@@ -610,17 +610,53 @@ body:has(> .bar) fieldset:disabled :is(input, textarea) { background: #e2e0da; }
 .door {
   position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; background: none; cursor: pointer;
   transform-origin: 0 50%; transform-style: preserve-3d;
-  transition: transform .5s cubic-bezier(.2, .75, .25, 1);
+  transition: transform .35s cubic-bezier(.2, .75, .25, 1);
 }
-.locker:not(.is-open) .door:hover { transform: rotateY(-6deg); }
-.locker.is-open .door { transform: rotateY(-102deg); }
+.locker:not(.is-open):not(.is-closing) .door:hover { transform: rotateY(-7deg); }
+/* Open: the latch flips, the door pops off the frame, swings out past its stop and bounces back. */
+.locker.is-open .door { transform: rotateY(-102deg); animation: door-open 1s cubic-bezier(.25, .7, .3, 1) both; }
+/* Close: it swings shut, hits the frame and rattles for a moment. */
+.locker.is-closing .door { animation: door-close .7s cubic-bezier(.5, 0, .75, .4) both; }
+@keyframes door-open {
+  0% { transform: rotateY(0); }
+  12% { transform: translateZ(8px) rotateY(-5deg); }
+  60% { transform: rotateY(-113deg); }
+  76% { transform: rotateY(-96deg); }
+  89% { transform: rotateY(-104deg); }
+  100% { transform: rotateY(-102deg); }
+}
+@keyframes door-close {
+  0% { transform: rotateY(-102deg); }
+  78% { transform: rotateY(0); animation-timing-function: ease-out; }
+  85% { transform: rotateY(-4deg); }
+  92% { transform: rotateY(0); }
+  96% { transform: rotateY(-1.2deg); }
+  100% { transform: rotateY(0); }
+}
 .door:focus-visible { outline: none; }
 .door:focus-visible .door__label { text-decoration: underline; text-underline-offset: 6px; }
 .door__front, .door__back { position: absolute; inset: 0; backface-visibility: hidden; }
 .door__front { display: grid; place-items: center; padding: 12px; background: #dadad8; }
-.door__back { transform: rotateY(180deg); background: #c9c9c6; }
+/* vents at the top of each door */
+.door__front::before { content: ""; position: absolute; top: 7%; left: 50%; width: 38%; height: 26px; transform: translateX(-50%);
+  background: repeating-linear-gradient(#bdbdba 0 3px, transparent 3px 8px); border-radius: 2px; }
+/* the door darkens as it turns away from the light */
+.door__front::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #000; opacity: 0; pointer-events: none; }
+.locker.is-open .door__front::after { animation: door-shade 1s both; }
+@keyframes door-shade { 12% { opacity: .04; } 55% { opacity: .3; } 100% { opacity: .3; } }
+.door__back { transform: rotateY(180deg); background: linear-gradient(90deg, #c4c4c1, #b4b4b1); }
+/* the door's thickness, seen while it swings */
+.door__edge { position: absolute; top: 0; right: 0; width: 9px; height: 100%; background: #a9a9a6; transform-origin: 100% 50%; transform: rotateY(-90deg); }
 .door__label { font: 400 clamp(1.05rem, 2.2vw, 1.6rem)/1.05 "Ultra", serif; color: #141414; text-align: center; text-transform: uppercase; max-width: 9ch; }
-.door__handle { position: absolute; right: -1px; top: 50%; width: 16px; height: 1px; background: #3a3a3a; }
+.door__handle { position: absolute; right: 8px; top: 50%; width: 5px; height: 26px; margin-top: -13px; border-radius: 3px; background: #3a3a3a; transform-origin: 50% 20%; }
+.locker.is-open .door__handle { animation: latch .25s ease-out both; }
+@keyframes latch { to { transform: rotate(-70deg); } }
+/* a soft shadow inside, from the open door */
+.inside::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, #00000026, transparent 30%); opacity: 0; transition: opacity .6s .25s; }
+.locker.is-open .inside::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .locker.is-open .door, .locker.is-closing .door, .locker.is-open .door__front::after, .locker.is-open .door__handle { animation: none; }
+}
 
 @media (max-width: 640px) {
   .bank { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
