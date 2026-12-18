@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Reps } from '@/components/Reps';
+import Lockers from '@/components/Lockers';
 import { currentUser } from '@/lib/auth';
 import { db, REPS_PER_HOUR } from '@/lib/db';
 import { START_LABEL } from '@/lib/hackatime';
@@ -44,9 +45,7 @@ export default async function Home() {
         <div className="wrap nav__in">
           <Link className="nav__mark" href="/">HACKOUT</Link>
           <nav className="nav__links">
-            <a href="#program">How it works</a>
             <Link href="/shop">Shop</Link>
-            <a href="#faq">FAQ</a>
             {user
               ? <Link className="btn btn--sm" href="/dashboard">My locker</Link>
               : <a className="btn btn--sm" href="/api/auth/login">Log in</a>}
@@ -56,61 +55,78 @@ export default async function Home() {
 
       <main>
         <section className="hero wrap">
-          <div className="hero__text">
+          <div>
             <p className="eyebrow">Hack Club YSWS &middot; from {START_LABEL}</p>
             <h1 className="hero__title">Build a fun project about health, fitness or sports.</h1>
+          </div>
+          <div className="hero__side">
             <p className="hero__sub">Ship it, and we&apos;ll mail you real gym gear for it. Free, for teens.</p>
-            <div className="row">
-              {user
-                ? <Link className="btn" href="/dashboard">Open my locker &rarr;</Link>
-                : <a className="btn" href="/api/auth/login">Log in with Hack Club &rarr;</a>}
-              <a className="btn btn--quiet" href="#program">How it works</a>
-            </div>
+            {user
+              ? <Link className="btn" href="/dashboard">Open my locker &rarr;</Link>
+              : <a className="btn" href="/api/auth/login">Log in with Hack Club &rarr;</a>}
           </div>
-          <figure className="hero__art">
-            <img src="/assets/orpheus/MohammedMMC_Strong_Dino.png" alt="Orpheus the dinosaur lifting a dumbbell" width="420" height="420" />
-          </figure>
         </section>
 
-        <section className="wrap block" id="program">
-          <div className="block__head">
-            <h2>The program</h2>
-            <p className="muted">Four sets. No rest days required.</p>
-          </div>
-          <table className="sheet">
-            <thead><tr><th>#</th><th>Exercise</th><th>What you do</th></tr></thead>
-            <tbody>
-              {PROGRAM.map(([name, what], i) => (
-                <tr key={name}>
-                  <td className="num">{String(i + 1).padStart(2, '0')}</td>
-                  <td className="sheet__name">{name}</td>
-                  <td>{what}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="rate">Every approved hour <span className="muted">&rarr;</span> <Reps n={REPS_PER_HOUR} size={20} /> reps</p>
-        </section>
-
-        <section className="wrap block">
-          <div className="block__head">
-            <h2>The gear</h2>
-            <Link className="more" href="/shop">Whole shop &rarr;</Link>
-          </div>
-          {items.length > 0 ? (
-            <ul className="menu">
-              {items.map((i) => (
-                <li key={i.name}><span>{i.name}</span><i aria-hidden="true" /><Reps n={i.price} size={18} /></li>
-              ))}
-            </ul>
-          ) : <p className="muted">The shop is being stocked.</p>}
-        </section>
-
-        <section className="wrap block" id="faq">
-          <div className="block__head"><h2>FAQ</h2></div>
-          <dl className="faq">
-            {FAQ.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}
-          </dl>
+        <section className="wrap" id="program">
+          <Lockers lockers={[
+            {
+              id: 'join', label: 'Join',
+              content: (
+                <>
+                  <h2>Join</h2>
+                  {user ? (
+                    <>
+                      <p>You&apos;re in, {user.name.split(' ')[0] || 'friend'}.</p>
+                      <Link className="btn btn--sm" href="/dashboard">Open my locker &rarr;</Link>
+                    </>
+                  ) : (
+                    <>
+                      <p>Log in with your Hack Club account to start a project.</p>
+                      <a className="btn btn--sm" href="/api/auth/login">Log in with Hack Club</a>
+                    </>
+                  )}
+                  <p className="small muted">Free. 18 and under. Questions go in <a href={SLACK} target="_blank" rel="noopener noreferrer">#hackout</a>.</p>
+                </>
+              ),
+            },
+            {
+              id: 'how', label: 'How it works',
+              content: (
+                <>
+                  <h2>How it works</h2>
+                  <ol className="steps">
+                    {PROGRAM.map(([name, what]) => <li key={name}><b>{name}.</b> {what}</li>)}
+                  </ol>
+                </>
+              ),
+            },
+            {
+              id: 'gear', label: 'Gear',
+              content: (
+                <>
+                  <h2>Gear</h2>
+                  <p className="small muted">Every approved hour = {REPS_PER_HOUR} reps.</p>
+                  {items.length > 0 ? (
+                    <ul className="menu menu--tight">
+                      {items.map((i) => <li key={i.name}><span>{i.name}</span><i aria-hidden="true" /><Reps n={i.price} size={16} /></li>)}
+                    </ul>
+                  ) : <p className="muted">Being stocked.</p>}
+                  <Link className="more" href="/shop">Whole shop &rarr;</Link>
+                </>
+              ),
+            },
+            {
+              id: 'faq', label: 'FAQ',
+              content: (
+                <>
+                  <h2>FAQ</h2>
+                  <dl className="qa">
+                    {FAQ.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}
+                  </dl>
+                </>
+              ),
+            },
+          ]} />
         </section>
       </main>
 
