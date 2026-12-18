@@ -147,7 +147,8 @@ export async function reviewProject(prev, fd) {
     const extra = fd.get('reps') === '' || fd.get('reps') == null ? null : Number(fd.get('reps'));
     if (extra !== null && !(Number.isInteger(extra) && extra >= 0 && extra <= 10000)) return { error: 'Reps must be a whole number.' };
     const reps = extra ?? Math.round(hours * REPS_PER_HOUR);
-    await sql`update projects set status='approved', approved_hours=${hours}, reps=${reps}, feedback=${feedback},
+    // Not paid yet: it goes to the fraud check, then the final check pays it out.
+    await sql`update projects set status='fraud_check', approved_hours=${hours}, reps=${reps}, feedback=${feedback},
       internal_note=${note}, reviewed_by=${reviewer.id}, reviewed_at=now(), updated_at=now()
       where id=${p.id} and status='submitted'`;
   } else if (decision === 'changes' || decision === 'rejected') {
@@ -162,8 +163,87 @@ export async function reviewProject(prev, fd) {
   redirect('/review?done=1');
 }
 
+/* ---------------- step 2: fraud check ---------------- */
+
+const DEFAULT_FRAUD_FEEDBACK = "This project didn't pass our checks. If you think that's a mistake, ask in #hackout.";
+
+export async function fraudReview(prev, fd) {
+  const me = await requireRole('fraud');
+  const sql = await db();
+  const [p] = await sql`select * from projects where id=${toId(fd.get('id'))}`;
+  if (!p) return { error: 'That project does not exist.' };
+  if (p.user_id === me.id) return { error: "You can't check your own project." };
+  if (p.status !== 'fraud_check') return { error: 'This project is not waiting for a fraud check.' };
+  if (p.reviewed_by === me.id) return { error: 'You did the first review. Someone else has to do the fraud check.' };
+
+  const decision = String(fd.get('decision'));
+  const note = text(fd.get('fraud_note'), 2000);
+  if (!note) return { error: 'Write what you checked. Other reviewers will read it.' };
+
+  if (decision === 'pass') {
+    await sql`update projects set status='final_check', fraud_by=${me.id}, fraud_at=now(), fraud_note=${note}, updated_at=now()
+      where id=${p.id} and status='fraud_check'`;
+  } else if (decision === 'back') {
+    await sql`update projects set status='submitted', fraud_by=${me.id}, fraud_at=now(), fraud_note=${note}, updated_at=now()
+      where id=${p.id} and status='fraud_check'`;
+  } else if (decision === 'fraud') {
+    const feedback = text(fd.get('feedback'), 2000) || DEFAULT_FRAUD_FEEDBACK;
+    const ban = fd.get('ban') === '1';
+    await sql.begin(async (tx) => {
+      await tx`update projects set status='rejected', approved_hours=null, reps=0, feedback=${feedback},
+        fraud_by=${me.id}, fraud_at=now(), fraud_note=${note}, updated_at=now() where id=${p.id} and status='fraud_check'`;
+      if (ban) {
+        await tx`update users set banned=true where id=${p.user_id}`;
+        await tx`delete from sessions where user_id=${p.user_id}`;
+      }
+    });
+  } else {
+    return { error: 'Pick a decision.' };
+  }
+  revalidatePath('/fraud');
+  redirect('/fraud?done=1');
+}
+
+/* ---------------- step 3: final check & payout ---------------- */
+
+export async function finalReview(prev, fd) {
+  const me = await requireRole('final');
+  const sql = await db();
+  const [p] = await sql`select * from projects where id=${toId(fd.get('id'))}`;
+  if (!p) return { error: 'That project does not exist.' };
+  if (p.user_id === me.id) return { error: "You can't pay out your own project." };
+  if (p.status !== 'final_check') return { error: 'This project is not waiting for the final check.' };
+  if (p.fraud_by === me.id) return { error: 'You did the fraud check. Someone else has to do the final check.' };
+
+  const decision = String(fd.get('decision'));
+  const feedback = text(fd.get('feedback'), 2000);
+
+  if (decision === 'pay') {
+    const h = Number(fd.get('approved_hours'));
+    if (!(h > 0 && h <= 300)) return { error: 'Hours must be between 0 and 300.' };
+    const hrs = Math.round(h * 10) / 10;
+    const r = Number(fd.get('reps'));
+    if (!(Number.isInteger(r) && r >= 0 && r <= 10000)) return { error: 'Reps must be a whole number.' };
+    // From here the reps count in the builder's wallet.
+    await sql`update projects set status='approved', approved_hours=${hrs}, reps=${r},
+      feedback=${feedback || p.feedback}, final_by=${me.id}, final_at=now(), updated_at=now()
+      where id=${p.id} and status='final_check'`;
+  } else if (decision === 'rejected') {
+    if (!feedback) return { error: 'Write feedback so the builder knows why.' };
+    await sql`update projects set status='rejected', approved_hours=null, reps=0, feedback=${feedback},
+      final_by=${me.id}, final_at=now(), updated_at=now() where id=${p.id} and status='final_check'`;
+  } else if (decision === 'back') {
+    await sql`update projects set status='fraud_check', updated_at=now() where id=${p.id} and status='final_check'`;
+  } else {
+    return { error: 'Pick a decision.' };
+  }
+  revalidatePath('/final');
+  redirect(`/final?done=${decision}`);
+}
+
 export async function refreshHours(prev, fd) {
-  await requireRole('reviewer');
+  const me = await requireUser();
+  if (!me.roles.reviewer && !me.roles.fraud && !me.roles.final) redirect('/dashboard');
   const sql = await db();
   const [p] = await sql`select p.id, p.user_id, p.hackatime_projects, u.slack_id from projects p join users u on u.id=p.user_id where p.id=${toId(fd.get('id'))}`;
   if (!p) return { error: 'That project does not exist.' };
@@ -171,6 +251,8 @@ export async function refreshHours(prev, fd) {
   if (ht.error) return { error: ht.error };
   await sql`update projects set hackatime_seconds=${ht.seconds} where id=${p.id}`;
   revalidatePath(`/review/${p.id}`);
+  revalidatePath(`/fraud/${p.id}`);
+  revalidatePath(`/final/${p.id}`);
   return { ok: 'Hours updated.' };
 }
 

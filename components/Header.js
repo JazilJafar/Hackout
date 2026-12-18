@@ -9,6 +9,8 @@ export default async function Header({ user, on }) {
     ['/dashboard', 'My locker'],
     ['/shop', 'Shop'],
     user.roles.reviewer && ['/review', 'Review'],
+    user.roles.fraud && ['/fraud', 'Fraud'],
+    user.roles.final && ['/final', 'Payouts'],
     user.roles.shipper && ['/ship', 'Shipping'],
     user.roles.admin && ['/admin/items', 'Items'],
   ].filter(Boolean);

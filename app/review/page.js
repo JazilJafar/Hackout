@@ -17,7 +17,7 @@ export default async function Queue({ searchParams }) {
     ? await sql`select p.*, u.name as maker from projects p join users u on u.id=p.user_id
                 where p.status='submitted' order by p.submitted_at asc limit 200`
     : await sql`select p.*, u.name as maker from projects p join users u on u.id=p.user_id
-                where p.status in ('approved','changes','rejected') order by p.reviewed_at desc limit 200`;
+                where p.reviewed_by is not null and p.status<>'submitted' order by p.reviewed_at desc limit 200`;
 
   return (
     <>
@@ -25,9 +25,9 @@ export default async function Queue({ searchParams }) {
       <main className="page">
         <div className="head">
           <div>
-            <p className="kicker">Coach's clipboard</p>
-            <h1>Review</h1>
-            <p>Oldest first, so nobody waits too long.</p>
+            <p className="kicker">Step 1 of 3</p>
+            <h1>First review</h1>
+            <p>Try the project. Approved ones go to the fraud check next.</p>
           </div>
           <div className="row">
             <Link className={`btn btn--sm${show === 'queue' ? '' : ' btn--quiet'}`} href="/review">Waiting</Link>

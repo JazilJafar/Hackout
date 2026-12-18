@@ -1,5 +1,5 @@
 const LABELS = {
-  draft: 'Draft', submitted: 'In review', changes: 'Needs changes', approved: 'Approved', rejected: 'Not approved',
+  draft: 'Draft', submitted: 'First review', fraud_check: 'Fraud check', final_check: 'Final check', changes: 'Needs changes', approved: 'Approved', rejected: 'Not approved',
   pending: 'Packing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled',
 };
 

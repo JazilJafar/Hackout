@@ -21,7 +21,9 @@ Next.js (App Router) + Postgres. Runs on the Vercel free plan with a free Neon d
 | `HCA_CLIENT_ID` / `HCA_CLIENT_SECRET` | From your Hack Club Auth app |
 | `HACKATIME_CLIENT_ID` / `HACKATIME_CLIENT_SECRET` | From your Hackatime OAuth app |
 | `ADMINS` | Slack IDs or emails, comma separated. Admins can do everything |
-| `REVIEWERS` | Can approve projects |
+| `REVIEWERS` | Step 1: first review (try the project) |
+| `FRAUD_REVIEWERS` | Step 2: fraud check (are the hours real?) |
+| `FINAL_REVIEWERS` | Step 3: final check and payout |
 | `SHIPPERS` | Can update orders |
 | `HACKOUT_START` | Hackatime hours count from this date (`YYYY-MM-DD`) |
 
@@ -31,10 +33,11 @@ Never set `DEV_LOGIN` on Vercel. It is ignored there anyway.
 
 - **Log in** with Hack Club Auth. Only YSWS-verified accounts can submit.
 - **Hackatime:** right after logging in, builders connect Hackatime. On a project they pick their Hackatime projects from a list, and hours are counted exactly from the start date. Each Hackatime project counts for one HACKOUT project, and each Hackatime account links to one HACKOUT account. Tokens are stored encrypted.
-- **Projects** go draft → in review → approved, needs changes or not approved. Hours come from the builder's connected Hackatime.
+- **Projects** go draft → first review → fraud check → final check & payout. Each step must be done by a different person, and reps only land in the builder's wallet at the last step. Builders see which step they're on.
+- **Projects** can also come back as needs changes or not approved. Hours come from the builder's connected Hackatime.
 - **Reps:** 10 per approved hour. Reviewers can adjust.
 - **Shop:** orders take reps and stock in one transaction. Shippers move orders through packing, shipped and delivered, and every update shows on the builder's page.
-- **Staff pages:** `/review`, `/ship`, `/admin/items`.
+- **Staff pages:** `/review`, `/fraud`, `/final`, `/ship`, `/admin/items`.
 
 ## Run locally
 

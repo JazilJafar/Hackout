@@ -1,5 +1,5 @@
 // Project progress as a barbell: plates go on as it moves from draft to approved.
-const LOAD = { draft: 0, changes: 1, submitted: 2, approved: 3, rejected: 0 };
+const LOAD = { draft: 0, changes: 1, submitted: 1, fraud_check: 2, final_check: 2, approved: 3, rejected: 0 };
 const SIZES = [16, 12, 9]; // heaviest plate sits closest to the middle
 
 export default function Barbell({ status }) {

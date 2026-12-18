@@ -5,6 +5,7 @@ import { ActionForm, Submit } from '@/components/Form';
 import { Reps } from '@/components/Reps';
 import { Status } from '@/components/Status';
 import Barbell from '@/components/Barbell';
+import Pipeline from '@/components/Pipeline';
 import { requireUser } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { toId, hours, names } from '@/lib/util';
@@ -70,6 +71,16 @@ export default async function Project({ params, searchParams }) {
           <div className="card result result--rejected">
             <h3>Not approved</h3>
             <p>{p.feedback}</p>
+          </div>
+        )}
+        <Pipeline p={p} />
+        {['fraud_check', 'final_check'].includes(p.status) && (
+          <div className="card result">
+            <h3>{p.status === 'fraud_check' ? 'Passed the first review' : 'Almost there'}</h3>
+            <p>{p.status === 'fraud_check'
+              ? 'A reviewer liked it. Now we check the hours are real. This keeps HACKOUT fair for everyone.'
+              : 'It passed the fraud check. One last look, then your reps are paid out.'}</p>
+            {p.feedback && <p><b>Reviewer:</b> {p.feedback}</p>}
           </div>
         )}
         {p.status === 'submitted' && (
