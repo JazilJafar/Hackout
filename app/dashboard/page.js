@@ -52,19 +52,27 @@ function upNext(projects, user, needHackatime) {
   };
 }
 
-// The bar loads up as your reps get closer to the next item.
+// Your reps as a loaded barbell: classic bumper plates go on as you get closer to the next item.
+const PLATES = [['red', 25, 74], ['blue', 20, 64], ['yellow', 15, 54], ['green', 10, 44]];
 function Bar({ frac }) {
   const n = Math.round(Math.min(1, Math.max(0, frac)) * 4);
-  const h = [44, 36, 28, 22];
-  const side = (dir) => h.map((ph, i) => {
-    const x = dir < 0 ? 96 - i * 16 : 288 + i * 16;
-    return <rect key={`${dir}${i}`} className={i < n ? 'plate on' : 'plate'} x={x} y={40 - ph / 2} width="12" height={ph} rx="2" />;
+  const side = (dir) => PLATES.map(([c, kg, h], i) => {
+    const x = dir < 0 ? 118 - (i + 1) * 17 : 282 + i * 17;
+    const on = i < n;
+    return (
+      <g key={`${dir}${i}`} className={on ? `plate plate--${c}` : 'plate'}>
+        <rect x={x} y={55 - h / 2} width="15" height={h} rx="3" />
+        {on && h > 50 && <text x={x + 7.5} y={58} textAnchor="middle">{kg}</text>}
+      </g>
+    );
   });
   return (
-    <svg className="loadbar" viewBox="0 0 400 80" role="img" aria-label={`${n} of 4 plates loaded`}>
-      <rect className="loadbar__bar" x="8" y="37" width="384" height="6" rx="3" />
-      <rect className="loadbar__collar" x="112" y="28" width="6" height="24" rx="1" />
-      <rect className="loadbar__collar" x="282" y="28" width="6" height="24" rx="1" />
+    <svg className="loadbar" viewBox="0 0 400 110" role="img" aria-label={`${n} of 4 plates loaded`}>
+      <rect className="loadbar__bar" x="10" y="51" width="380" height="8" rx="4" />
+      <rect className="loadbar__sleeve" x="30" y="47" width="90" height="16" rx="3" />
+      <rect className="loadbar__sleeve" x="280" y="47" width="90" height="16" rx="3" />
+      <rect className="loadbar__collar" x="118" y="38" width="8" height="34" rx="2" />
+      <rect className="loadbar__collar" x="274" y="38" width="8" height="34" rx="2" />
       {side(-1)}{side(1)}
     </svg>
   );
@@ -93,6 +101,7 @@ export default async function Dashboard({ searchParams }) {
   return (
     <>
       <Header user={user} on="/dashboard" />
+      <div className="gym">
       <main className="page dash">
         <h1 className="dash__hi">Hey{first ? `, ${first}` : ''}.</h1>
 
@@ -101,111 +110,126 @@ export default async function Dashboard({ searchParams }) {
         <HtNotice v={sp?.hackatime} />
 
         <div className="dash__top">
-          <section className="next" aria-labelledby="next-title">
-            <p className="next__label">Up next</p>
-            <h2 id="next-title" className="next__title">{next.title}</h2>
-            {next.line && <p className="next__line">{next.line}</p>}
+          <section className="board" aria-labelledby="next-title">
+            <div className="board__face">
+              <p className="board__label">Up next</p>
+              <h2 id="next-title" className="board__title">{next.title}</h2>
+              {next.line && <p className="board__line">{next.line}</p>}
 
-            {next.list && (
-              <ul className="next__todo">
-                {next.list.map(([label, ok]) => (
-                  <li key={label} className={ok ? 'is-done' : undefined}>
-                    <span className="tick" aria-hidden="true">{ok ? '✓' : ''}</span>{label}
-                    <span className="sr">{ok ? ' done' : ' to do'}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {next.stage && (
-              <ol className="next__stages">
-                {STAGES.map((s, i) => <li key={s} className={i < next.stage - 1 ? 'is-done' : i === next.stage - 1 ? 'is-now' : undefined}>{s}</li>)}
-              </ol>
-            )}
+              {next.list && (
+                <ul className="board__todo">
+                  {next.list.map(([label, ok]) => (
+                    <li key={label} className={ok ? 'is-done' : undefined}>
+                      <span className="box" aria-hidden="true">{ok ? '✓' : ''}</span>{label}
+                      <span className="sr">{ok ? ' done' : ' to do'}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {next.stage && (
+                <ol className="board__stages">
+                  {STAGES.map((s, i) => <li key={s} className={i < next.stage - 1 ? 'is-done' : i === next.stage - 1 ? 'is-now' : undefined}>{s}</li>)}
+                </ol>
+              )}
 
-            <div className="next__actions">
-              {needHackatime && !user.hackatime && !user.banned && (
-                <a className="btn btn--go" href="/api/hackatime/connect">Connect Hackatime</a>
-              )}
-              {next.action ? (
-                <Link className={`btn ${needHackatime && !user.hackatime ? 'btn--ghost' : 'btn--go'}`} href={`/projects/${next.p.id}`}>{next.action} &rarr;</Link>
-              ) : !user.banned && (
-                <form action={createProject}><button className={`btn ${needHackatime && !user.hackatime ? 'btn--ghost' : 'btn--go'}`} type="submit">New project</button></form>
-              )}
-              {!user.ysws_eligible && (
-                <a className="btn btn--ghost" href="https://auth.hackclub.com" target="_blank" rel="noopener noreferrer">Verify account</a>
-              )}
+              <div className="board__actions">
+                {needHackatime && !user.hackatime && !user.banned && (
+                  <a className="btn btn--go" href="/api/hackatime/connect">Connect Hackatime</a>
+                )}
+                {next.action ? (
+                  <Link className={`btn ${needHackatime && !user.hackatime ? 'btn--quiet' : 'btn--go'}`} href={`/projects/${next.p.id}`}>{next.action} &rarr;</Link>
+                ) : !user.banned && (
+                  <form action={createProject}><button className={`btn ${needHackatime && !user.hackatime ? 'btn--quiet' : 'btn--go'}`} type="submit">New project</button></form>
+                )}
+                {!user.ysws_eligible && (
+                  <a className="btn btn--quiet" href="https://auth.hackclub.com" target="_blank" rel="noopener noreferrer">Verify account</a>
+                )}
+              </div>
             </div>
+            <div className="board__tray" aria-hidden="true"><i /><i /><i /></div>
           </section>
 
-          <section className="purse" aria-labelledby="purse-title">
-            <h2 id="purse-title" className="sr">Your reps</h2>
-            <p className="purse__n"><Reps n={w.balance} size={34} /> <span>reps</span></p>
+          <section className="rack" aria-labelledby="purse-title">
+            <h2 id="purse-title" className="rack__label">Your reps</h2>
+            <p className="rack__n"><Reps n={w.balance} size={34} /></p>
             <Bar frac={goal ? w.balance / goal.price : 1} />
-            <p className="purse__goal">
+            <p className="rack__goal">
               {goal
                 ? <><b>{goal.name}</b> is {goal.price - w.balance} reps away.</>
                 : items.length ? 'You can get anything in the shop.' : 'The shop is being stocked.'}
             </p>
-            {canBuy.length > 0 && <p className="purse__can">You can get {canBuy.length === 1 ? canBuy[0].name : `${canBuy.length} items`} now.</p>}
-            <Link className="purse__shop" href="/shop">Open the shop &rarr;</Link>
-            <p className="purse__sum">{w.earned} earned &middot; {w.spent} spent &middot; {w.hours} h approved</p>
+            {canBuy.length > 0 && <p className="rack__can">You can get {canBuy.length === 1 ? canBuy[0].name : `${canBuy.length} items`} now.</p>}
+            <Link className="rack__shop" href="/shop">Open the shop &rarr;</Link>
+            <p className="rack__sum">{w.earned} earned &middot; {w.spent} spent &middot; {w.hours} h approved</p>
           </section>
         </div>
 
-        <section className="plist2" aria-labelledby="proj-title">
-          <div className="plist2__head">
-            <h2 id="proj-title">Projects <span className="count">{projects.length}</span></h2>
-            {!user.banned && projects.length > 0 && (
-              <form action={createProject}><button className="btn btn--ghost btn--sm" type="submit">+ New project</button></form>
+        <section className="clip" aria-labelledby="proj-title">
+          <div className="clip__sheet">
+            <div className="clip__head">
+              <h2 id="proj-title">Training log</h2>
+              {!user.banned && projects.length > 0 && (
+                <form action={createProject}><button className="btn btn--sm" type="submit">+ New project</button></form>
+              )}
+            </div>
+            {projects.length === 0 ? (
+              <p className="empty">Your projects get logged here.</p>
+            ) : (
+              <>
+                <div className="logrow logrow--head" aria-hidden="true">
+                  <span>Project</span><span>Hours</span><span>Stage</span><span>Reps</span><span />
+                </div>
+                <ul className="log">
+                  {projects.map((p) => (
+                    <li key={p.id}>
+                      <Link className="logrow" href={`/projects/${p.id}`}>
+                        <span className="logrow__name">{p.name || 'Untitled'}</span>
+                        <span className="logrow__hrs">{p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} h` : '–'}</span>
+                        {p.status === 'rejected'
+                          ? <span className="logrow__stage logrow__stage--off">Not approved</span>
+                          : (
+                            <span className="logrow__stage" aria-label={`${STAGE_TEXT[p.status]}, stage ${REACHED[p.status]} of 4`}>
+                              <span className="sets">
+                                {STAGES.map((s, i) => <i key={s} className={i < REACHED[p.status] ? (p.status === 'approved' || i < REACHED[p.status] - 1 ? 'done' : 'now') : undefined} />)}
+                              </span>
+                              <em>{STAGE_TEXT[p.status]}</em>
+                            </span>
+                          )}
+                        <span className="logrow__reps">{p.status === 'approved' ? <>+<Reps n={p.reps} size={14} /></> : ''}</span>
+                        <span className="logrow__go">{EDITABLE.includes(p.status) ? 'Edit' : 'View'}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </div>
-          {projects.length === 0 ? (
-            <p className="empty">Your projects show up here.</p>
-          ) : (
-            <ul className="plist2__rows">
-              {projects.map((p) => (
-                <li key={p.id}>
-                  <Link className="prj" href={`/projects/${p.id}`}>
-                    <span className="prj__name">{p.name || 'Untitled'}</span>
-                    <span className="prj__hrs">{p.hackatime_seconds != null ? `${hours(p.hackatime_seconds)} h` : '–'}</span>
-                    {p.status === 'rejected'
-                      ? <span className="prj__track prj__track--off">Not approved</span>
-                      : (
-                        <span className="prj__track" aria-label={`${STAGE_TEXT[p.status]}, stage ${REACHED[p.status]} of 4`}>
-                          {STAGES.map((s, i) => <i key={s} className={i < REACHED[p.status] ? (p.status === 'approved' || i < REACHED[p.status] - 1 ? 'done' : 'now') : undefined} />)}
-                          <em>{STAGE_TEXT[p.status]}</em>
-                        </span>
-                      )}
-                    <span className="prj__reps">{p.status === 'approved' ? <>+<Reps n={p.reps} size={14} /></> : ''}</span>
-                    <span className="prj__go">{EDITABLE.includes(p.status) ? 'Edit' : 'View'}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
         </section>
 
-        <section className="olist" aria-labelledby="orders">
-          <h2 id="orders">Orders</h2>
-          {orders.length === 0 ? (
-            <p className="empty">Gear you order shows up here, with tracking.</p>
-          ) : (
-            <ul>
-              {orders.map((o) => {
-                const ev = last.find((e) => e.order_id === o.id);
-                return (
-                  <li key={o.id} className="ord">
-                    <span className="ord__name">{o.item_name}</span>
-                    <span className={`ord__state ord__state--${o.status}`}>{{ pending: 'Packing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' }[o.status]}</span>
-                    <span className="ord__note">{ev?.note}{o.tracking && <> &middot; {o.tracking}</>}</span>
-                    <time className="ord__when" dateTime={new Date(o.created_at).toISOString()}>{ago(o.created_at)}</time>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+        <section className="clip clip--orders" aria-labelledby="orders">
+          <div className="clip__sheet">
+            <div className="clip__head"><h2 id="orders">Gear orders</h2></div>
+            {orders.length === 0 ? (
+              <p className="empty">Gear you order shows up here, with tracking.</p>
+            ) : (
+              <ul className="log">
+                {orders.map((o) => {
+                  const ev = last.find((e) => e.order_id === o.id);
+                  return (
+                    <li key={o.id} className="ord">
+                      <span className="ord__name">{o.item_name}</span>
+                      <span className={`ord__state ord__state--${o.status}`}>{{ pending: 'Packing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' }[o.status]}</span>
+                      <span className="ord__note">{ev?.note}{o.tracking && <> &middot; {o.tracking}</>}</span>
+                      <time className="ord__when" dateTime={new Date(o.created_at).toISOString()}>{ago(o.created_at)}</time>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </section>
       </main>
+      </div>
     </>
   );
 }
