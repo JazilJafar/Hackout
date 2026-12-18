@@ -423,6 +423,28 @@ fieldset:disabled input, fieldset:disabled textarea { background: #ece8de; color
   .gsteps li:nth-child(3) { border-left: 0; }
   .gsteps li:nth-child(n+3) { border-top: var(--b); }
 }
+
+/* ---------- buttons are just words: no box, no border, no shadow ---------- */
+.btn, .btn--go, .btn--quiet, .btn--ghost, .btn--sm, .btn--big, .step__go, .score .score__shop, .bar__out {
+  height: auto; padding: 4px 0; border: 0; border-radius: 0; background: none !important; box-shadow: none !important;
+  color: var(--ink); font-weight: 900; font-size: 1.05rem; text-decoration: underline 2.5px; text-underline-offset: 5px; text-decoration-color: transparent;
+  transition: text-decoration-color .15s, color .15s;
+}
+.btn:hover, .btn:active, .step__go:hover, .bar__out:hover { transform: none; box-shadow: none !important; text-decoration-color: currentColor; }
+.btn--sm, .step__go { font-size: .95rem; }
+.score .score__shop, .score .btn { color: #fff; }
+.bar__out { width: auto; color: var(--soft); }
+.bar__out:hover { color: var(--ink); }
+.step__go { margin-top: 6px; }
+.chip, .chip--ink { padding: 0; border: 0; background: none; color: var(--soft); }
+.item__top .reps { padding: 0; border: 0; background: none; color: var(--ink); }
+.wallet { box-shadow: none; }
+.head .row .btn:not(.btn--quiet) { text-decoration-color: currentColor; }
+
+.back { padding: 0; border: 0; background: none; text-decoration: underline 2.5px transparent; text-underline-offset: 5px; }
+.back:hover { background: none; text-decoration-color: currentColor; }
+.status--approved, .status--delivered, .status--shipped, .status--final_check { color: #fff !important; }
+
 /* ================= front page: four lockers (unchanged design) ================= */
 .front { --soft: #3f3f3d; font-family: "Saira", ui-sans-serif, system-ui, sans-serif; }
 .front .btn { height: 32px; padding: 0 12px; border-radius: 8px; border-width: 1px; font: 600 .85rem/1 "Saira", sans-serif; background: #161616; border-color: #161616; }
